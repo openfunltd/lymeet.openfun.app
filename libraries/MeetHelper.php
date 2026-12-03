@@ -380,7 +380,9 @@ class MeetHelper
     public static function status($o, array $fulls)
     {
         $sig = $o->signals ?? null;
-        if ($o->gazette_records or ($sig and !empty($sig->有公報發言))) {
+        // 有 資料狀態 就只看「公報發言真的匯入了」；公報發言紀錄 只代表公報目錄或發言索引提到這場，
+        // 文件可能還沒匯入（例：修憲委員會公聽會，開放資料的公報目錄沒收，發言索引是空的）
+        if ($sig ? !empty($sig->有公報發言) : (bool)$o->gazette_records) {
             return ['gazette', self::STATUS_LABEL['gazette'], false];
         }
         if ($sig and !empty($sig->有AI逐字稿)) {
