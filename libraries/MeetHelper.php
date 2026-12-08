@@ -706,6 +706,53 @@ class MeetHelper
         return $starts;
     }
 
+    /** 宣讀內容收合區塊可以包進去的區塊：議事錄、附件等非發言的紀錄文字 */
+    public static function isReadoutBlock($b)
+    {
+        $kind = $b->區塊種類 ?? '發言';
+        return in_array($kind, ['議事錄', '附件']) or (!in_array($kind, ['發言', '主席程序', '宣讀表決', '標題']) and trim((string)($b->發言者 ?? '')) === '');
+    }
+
+    /**
+     * 發言裡有「請議事人員宣讀…」：這句之後同一則的文字，加上後面接著的議事錄／附件，是宣讀的內容，收成一個區塊。
+     * 回傳 [before, rest, title, chars]；沒有宣讀或宣讀內容太短（120 字以下）回 null
+     */
+    public static function readoutSplit(array $blocks, $i, array $starts = [])
+    {
+        $text = (string)($blocks[$i]->內文 ?? '');
+        $lines = explode("\n", $text);
+        $cut = null;
+        foreach ($lines as $li => $line) {
+            if (mb_strlen($line) < 150 and preg_match('#請[^。，\n]{0,15}宣讀|^(宣讀|進行)[^。\n]{0,10}(議事錄|協商結論)#u', $line)) {
+                $cut = $li;
+            }
+        }
+        if (is_null($cut)) {
+            return null;
+        }
+        $before = implode("\n", array_slice($lines, 0, $cut + 1));
+        $rest = trim(implode("\n", array_slice($lines, $cut + 1)));
+        $chars = mb_strlen($rest);
+        $first = $rest;
+        for ($j = $i + 1; $j < count($blocks); $j ++) {
+            if (!empty($starts[intval($blocks[$j]->順序)]) or !self::isReadoutBlock($blocks[$j])) {
+                break;
+            }
+            $chars += mb_strlen((string)($blocks[$j]->內文 ?? ''));
+            if ($first === '') {
+                $first = trim((string)($blocks[$j]->內文 ?? ''));
+            }
+        }
+        if ($chars <= 120) {
+            return null;
+        }
+        $title = trim(explode("\n", $first)[0]);
+        if (mb_strlen($title) > 40) {
+            $title = mb_substr($title, 0, 40) . '…';
+        }
+        return ['before' => $before, 'rest' => $rest, 'title' => $title, 'chars' => $chars];
+    }
+
     /** 舊式目錄（沒有切分結果時用）：段落 → 單元，質詢輪次／表決 → 段 */
     public static function legacyUnits(array $blocks, array $times = [])
     {

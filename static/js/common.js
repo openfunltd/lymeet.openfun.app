@@ -296,6 +296,7 @@
   if (location.hash) {
     var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
     if (target) {
+      var rd = target.closest('details.readout'); if (rd) { rd.open = true; }
       setTimeout(function () { target.scrollIntoView({ block: 'start' }); }, 50);
       if (target.classList.contains('speech')) {
         target.classList.add('focus');

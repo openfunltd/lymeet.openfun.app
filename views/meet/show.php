@@ -201,8 +201,14 @@ if ($units) {
     $prev_speaker = null;
     $open = false;
     $secIndex = 0;
-    foreach ($g['blocks'] as $b) {
+    $readOpen = false; // 宣讀內容（議事錄、協商結論、宣讀的提案…）收合區塊
+    $gblocks = array_values($g['blocks']);
+    foreach ($gblocks as $bi => $b) {
         $seq = intval($b->順序);
+        if ($readOpen and (!empty($g['starts'][$seq]) or !MeetHelper::isReadoutBlock($b))) {
+            echo '</div></details>';
+            $readOpen = false;
+        }
         foreach ($g['starts'][$seq] ?? [] as $stt) {
             $u = $stt['unit']; $it = $stt['item'];
             if ($open) { echo '</div>'; }
@@ -237,15 +243,25 @@ if ($units) {
         $t = $g['times'][$b->發言編號] ?? null;
         $cls = 'speech' . ($isRec ? ' rec' : '') . ($isChair ? ' chair' : '') . ($cont ? ' cont' : '');
         $title = $role === '委員' ? '委員' : ($b->發言者職稱 ?? '');
-        $textLong = (in_array($kind, ['附件', '議事錄']) and mb_strlen($b->內文) > 600);
+        $text = $b->內文;
+        $read = (!$isRec and !$readOpen) ? MeetHelper::readoutSplit($gblocks, $bi, $g['starts']) : null;
+        if ($read) {
+            $text = $read['before'];
+        }
+        $textLong = (!$readOpen and in_array($kind, ['附件', '議事錄']) and mb_strlen($text) > 600);
         ?>
         <div class="<?= $cls ?>" id="<?= $e($b->發言編號) ?>" data-key="<?= $e($b->發言編號) ?>" data-who="<?= $e($isRec ? '會議紀錄' : ($isChair ? '主席' : $speaker . ($title ? ' ' . $title : ''))) ?>" <?= $t ? 'data-t="' . intval($t['start']) . '" data-ivod="' . intval($t['ivod']) . '" data-est="' . ($t['estimated'] ? '1' : '0') . '"' : '' ?>>
           <div class="who"><?php if ($isRec) { ?><?= Glossary::term('紀錄文字', 'rec') ?><?= $kind === '附件' ? '<span class="role">附件' . ($speaker ? '：' . $e($speaker) : '') . '</span>' : '' ?><?php } elseif ($isChair) { ?><span class="chairname">主席</span><?php } elseif ($role === '委員') { ?><a class="linkish" href="/legislator/<?= rawurlencode($speaker) ?>"><?= $e($speaker) ?> 委員</a><span class="role">立委<?= isset($parties[$speaker]) ? '・' . $e(SiteHelper::partyShort($parties[$speaker])) : '' ?></span><?php } else { ?><span><?= $e($speaker) ?><?= $title ? ' ' . $e($title) : '' ?></span><?php if ($title) { ?><span class="role"><?= $e($role ?: '官員') ?></span><?php } ?><?php } ?><?php if ($t) { $clk = SiteHelper::clockAt($vstart[intval($t['ivod'])] ?? null, $t['start']); ?><div class="btime mono" title="影片 <?= SiteHelper::fmtSec($t['start']) ?>"><?= $t['estimated'] ? '約 ' : '' ?><?= $clk ?? SiteHelper::fmtSec($t['start']) ?></div><?php } ?></div>
-          <?php if ($textLong) { ?><details class="tx long"><summary><?= $e(mb_substr(preg_replace('#\s+#u', ' ', $b->內文), 0, 120)) ?>…<span class="muted">（<?= mb_strlen($b->內文) ?> 字，展開）</span></summary><?= nl2br($e($b->內文)) ?></details>
-          <?php } else { ?><div class="tx"><?= nl2br($e($b->內文)) ?></div><?php } ?>
+          <?php if ($textLong) { ?><details class="tx long"><summary><?= $e(mb_substr(preg_replace('#\s+#u', ' ', $text), 0, 120)) ?>…<span class="muted">（<?= mb_strlen($text) ?> 字，展開）</span></summary><?= nl2br($e($text)) ?></details>
+          <?php } else { ?><div class="tx"><?= nl2br($e($text)) ?></div><?php } ?>
           <div class="acts"><?php if (!$isRec) { ?><button type="button" class="act primary" data-quote="<?= $e($b->發言編號) ?>">引用這段</button><?php } ?></div>
         </div>
+        <?php if ($read) { $readOpen = true; $prev_speaker = null; ?>
+        <details class="readout"><summary><span class="rk">宣讀內容</span><span class="rt"><?= $e($read['title']) ?></span><span class="muted small">（<?= intval($read['chars']) ?> 字，展開）</span></summary><div class="readbody">
+        <?php if ($read['rest'] !== '') { ?><div class="speech rec"><div class="who"><?= Glossary::term('紀錄文字', 'rec') ?></div><div class="tx"><?= nl2br($e($read['rest'])) ?></div><div class="acts"></div></div><?php } ?>
+        <?php } ?>
     <?php } ?>
+    <?php if ($readOpen) { echo '</div></details>'; } ?>
     <?php if ($open) { echo '</div>'; } ?>
 
     <?php } elseif ($isAI) { $iv = intval($this->ai_ivod->IVOD_ID); ?>

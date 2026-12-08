@@ -274,6 +274,10 @@ body[data-tx="s"]{--tx:.9375rem} body[data-tx="m"]{--tx:1rem} body[data-tx="l"]{
 .speech.gap{background:repeating-linear-gradient(135deg,var(--fill) 0 8px,var(--surface) 8px 16px)}
 .speech.gap .tx{color:var(--muted);white-space:normal}
 .speech details.tx summary{cursor:pointer;color:var(--muted)}
+details.readout{margin:4px 0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg2,transparent)}
+details.readout>summary{cursor:pointer;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;color:var(--muted);font-size:calc(var(--tx)*.9375)}
+details.readout>summary .rk{font-weight:600;color:var(--body)}
+details.readout>.readbody{padding:0 12px 8px;border-top:1px solid var(--line)}
 .btime{font-family:var(--num);font-size:calc(var(--tx)*.75);color:var(--muted);margin-top:2px;font-weight:400}
 .snt{cursor:pointer;border-radius:3px;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;display:inline;line-height:inherit;user-select:text}
 .snt:hover{background:var(--fill)}
