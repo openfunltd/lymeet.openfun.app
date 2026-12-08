@@ -221,7 +221,7 @@ if ($units) {
             $kindText = $it['type'] ?: $u['label'];
             echo '<div class="sectitle"><span class="sbar"></span>' . ($kindText !== $h3 ? '<span class="kind">' . Glossary::term($kindText) . '</span>' : '') . SectionHelper::flags($it) . '<h3>' . $e($h3) . '</h3>';
             if (!is_null($it['start'])) {
-                echo '<span class="muted small mono">' . ($it['estimated'] ? '約 ' : '') . SiteHelper::fmtSec($it['start']) . '</span><button type="button" class="act" data-play="' . intval($it['start']) . '" data-ivod="' . intval($it['ivod']) . '" data-anchor="sec-' . $e($it['anchor']) . '" data-label="' . $e(SectionHelper::show($it)) . '">▶ 播放<span class="dl">這個段落</span></button>';
+                echo '<span class="muted small mono" title="影片 ' . SiteHelper::fmtSec($it['start']) . '">' . ($it['estimated'] ? '約 ' : '') . (SiteHelper::clockAt($vstart[intval($it['ivod'])] ?? null, $it['start']) ?? SiteHelper::fmtSec($it['start'])) . '</span><button type="button" class="act" data-play="' . intval($it['start']) . '" data-ivod="' . intval($it['ivod']) . '" data-anchor="sec-' . $e($it['anchor']) . '" data-label="' . $e(SectionHelper::show($it)) . '">▶ 播放<span class="dl">這個段落</span></button>';
             } else {
                 echo '<span class="muted small">' . ($hasVid ? '<span class="dl">這個段落還沒有</span><span class="mo">未</span>對到影片時間' : '這場會議沒有對應的影片') . '</span>';
             }
