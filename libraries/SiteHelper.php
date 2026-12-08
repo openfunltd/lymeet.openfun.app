@@ -68,6 +68,16 @@ class SiteHelper
         return sprintf('%02d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
     }
 
+    /** 影片開始時間（ISO）＋影片內秒數 → 實際時間 HH:MM:SS；沒有開始時間就回 null */
+    public static function clockAt($start_iso, $seconds)
+    {
+        if (!$start_iso or !preg_match('#T(\d{2}):(\d{2}):(\d{2})#', $start_iso, $m)) {
+            return null;
+        }
+        $t = ($m[1] * 3600 + $m[2] * 60 + $m[3] + max(0, intval($seconds))) % 86400;
+        return sprintf('%02d:%02d:%02d', intdiv($t, 3600), intdiv($t % 3600, 60), $t % 60);
+    }
+
     public static function partyShort($full)
     {
         $full = trim((string)$full) ?: '無黨籍';
