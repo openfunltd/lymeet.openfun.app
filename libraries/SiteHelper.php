@@ -78,6 +78,24 @@ class SiteHelper
         return sprintf('%02d:%02d:%02d', intdiv($t, 3600), intdiv($t % 3600, 60), $t % 60);
     }
 
+    /**
+     * 發言者頭像。$unsure：AI 逐字稿的發言者是機器比對的，頭像半透明、右下角加「?」；
+     * $score 是聲紋相似度（-1～1），有的話顯示成百分比
+     */
+    public static function avatar($photo, $unsure = false, $score = null)
+    {
+        if (!$photo) {
+            return '';
+        }
+        $photo = preg_replace('#^http://#', 'https://', $photo);
+        $pct = is_null($score) ? null : max(0, min(100, round($score * 100)));
+        $title = $unsure ? (is_null($pct) ? 'AI 依影片片段推定的發言者，可能有誤' : "AI 依聲紋比對的發言者（相似度 {$pct}%），可能有誤") : '';
+        return '<span class="avatar' . ($unsure ? ' unsure' : '') . '"' . ($title ? ' title="' . htmlspecialchars($title) . '"' : '') . '>'
+            . '<img src="' . htmlspecialchars($photo) . '" alt="" width="40" height="40" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">'
+            . ($unsure ? '<span class="badge">?' . (is_null($pct) ? '' : '<small>' . $pct . '%</small>') . '</span>' : '')
+            . '</span>';
+    }
+
     public static function partyShort($full)
     {
         $full = trim((string)$full) ?: '無黨籍';

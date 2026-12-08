@@ -258,6 +258,12 @@ body[data-tx="s"]{--tx:.9375rem} body[data-tx="m"]{--tx:1rem} body[data-tx="l"]{
 .meetgrid.hasvid .speech .acts{flex-direction:row;justify-content:flex-start}
 .speech .who{font-weight:700;font-size:calc(var(--tx)*.875)}
 .speech:not(.cont) .who>a.linkish:first-child{background:var(--link);color:#fff;padding:1px 8px;text-decoration:none;font-weight:700}
+.speech .who .avatar{position:relative;display:block;width:40px;height:40px;margin-bottom:4px}
+.meetgrid.hasvid .speech .who .avatar{display:inline-block;margin-bottom:0;align-self:center}
+.speech .who .avatar img{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:top;background:var(--line);display:block}
+.speech .who .avatar.unsure img{opacity:.5}
+.speech .who .avatar .badge{position:absolute;right:-8px;bottom:-4px;display:flex;align-items:baseline;gap:1px;padding:0 4px;border-radius:8px;background:var(--surface);border:1px solid var(--line-strong);color:var(--ink);font-size:11px;font-weight:700;line-height:15px;white-space:nowrap}
+.speech .who .avatar .badge small{font-size:9px;font-weight:400;color:var(--muted)}
 .speech .who .role{display:block;font-weight:400;color:var(--muted);font-size:.875rem}
 .meetgrid.hasvid .speech .who .role{display:inline}
 .speech .tx{white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--tx);line-height:1.85;color:var(--body)}

@@ -30,7 +30,8 @@ class TranscriptHelper
         $names = [];
         foreach ($py as $seg) {
             if (!empty($seg->speaker_name) and empty($names[$seg->speaker])) {
-                $names[$seg->speaker] = [self::cleanName($seg->speaker_name), self::roleOf($seg->speaker_name, !empty($seg->is_chair))];
+                // 第三個值：聲紋相似度（cosine，-1～1）；Clip 推定的沒有
+                $names[$seg->speaker] = [self::cleanName($seg->speaker_name), self::roleOf($seg->speaker_name, !empty($seg->is_chair)), isset($seg->speaker_score) ? floatval($seg->speaker_score) : null];
             }
         }
 
@@ -67,7 +68,7 @@ class TranscriptHelper
                     continue;
                 }
                 if (empty($names[$top])) {
-                    $names[$top] = [$name, '委員'];
+                    $names[$top] = [$name, '委員', null];
                 }
             }
         }
@@ -110,6 +111,7 @@ class TranscriptHelper
                     'speaker' => $s['speaker'],
                     'name' => $names[$s['speaker']][0] ?? null,
                     'role' => $names[$s['speaker']][1] ?? '待確認',
+                    'score' => $names[$s['speaker']][2] ?? null,
                     'start' => $s['start'],
                     'end' => $s['end'],
                     'anchor' => 'ai-' . intval($ivod->IVOD_ID) . '-' . intval($s['start']),
