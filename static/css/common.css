@@ -369,6 +369,7 @@ body.has-bar footer.site{padding-bottom:140px}
 .bsteps .bbody .flag{margin-left:8px;white-space:nowrap}
 
 /* 說明頁 */
+.docpage{margin-left:auto;margin-right:auto;width:100%}   /* 說明頁（運作、關於資料、團隊）限寬 760px，在內容區置中 */
 .docpage>section.panel{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:24px 0 0}
 .toclist{display:flex;flex-wrap:wrap;gap:6px}
 .roles{border:1.5px solid var(--line-strong);border-radius:8px;padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
