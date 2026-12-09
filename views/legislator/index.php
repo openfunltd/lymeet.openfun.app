@@ -21,7 +21,7 @@
         $coms = $by === 'committee' ? array_diff($p['committees'], LegislatorHelper::STANDING) : $p['committees'];
         $meta = array_filter([$where, $p['short'], ($p['left'] and !$S) ? '' : implode('、', $coms)]);
     ?>
-      <li data-tx="<?= $this->escape($p['name'] . $p['area'] . implode('', $p['committees'])) ?>" data-g="<?= $this->escape($p['short']) ?>"><a class="linkish" href="/legislator/<?= rawurlencode($p['name']) ?>"><?= $this->escape($p['name']) ?></a><span class="meta"><?= $this->escape(implode('・', $meta)) ?><?php if ($p['left']) { ?>・<b>已離職</b>（<?= $this->escape(trim($p['leftDate'] . ' ' . $p['leftReason'])) ?>）<?php } ?></span></li>
+      <li data-tx="<?= $this->escape($p['name'] . $p['area'] . implode('', $p['committees'])) ?>" data-g="<?= $this->escape($p['short']) ?>"><a class="linkish" href="/legislator/<?= rawurlencode($p['name']) ?>"><?= $this->escape($p['name']) ?></a><span class="meta"><?= $this->escape(implode('・', $meta)) ?><?php if ($p['left']) { ?>・<b>已離職</b>（<?= trim(SiteHelper::ymd(str_replace('/', '-', $p['leftDate'])) . ' ' . $this->escape($p['leftReason'])) ?>）<?php } ?></span></li>
     <?php } ?>
     </ul></section>
   <?php } ?>

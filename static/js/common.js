@@ -22,6 +22,11 @@
   function setTx(v) { document.body.dataset.tx = v; try { localStorage.setItem('ivod-tx', v); } catch (e) {} $$('[data-txs]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.txs === v)); }); }
   setTx(getTx());
 
+  /* ---------- 頁尾：全站日期顯示民國或西元（預設民國） ---------- */
+  function setEra(v) { document.body.dataset.era = v; try { localStorage.setItem('lymeet-era', v); } catch (e) {} $$('[data-era-set]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.eraSet === v)); }); }
+  setEra(document.body.dataset.era === 'ad' ? 'ad' : 'roc');
+  $$('[data-era-set]').forEach(function (b) { b.addEventListener('click', function () { setEra(b.dataset.eraSet); }); });
+
   /* ---------- 名詞小視窗：點名詞打開，不用滑過 ---------- */
   function closePop() { var p = $('#pop'); if (p) p.remove(); }
   function showTerm(btn) {

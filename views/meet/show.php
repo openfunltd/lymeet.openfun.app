@@ -105,7 +105,7 @@ $minfo = array_filter([$m->subject ? '事由' : '', $bills ? '議案' : '', $m->
   <h1><?= $e($m->title) ?></h1>
   <?php if ($isGZ and $gzVol) { ?><div class="bigline"><span class="small">公報</span><span class="bignum"><?= $e($gzVol) ?></span><?php if ($wholeMeet and count($g['docs']) > 1) { ?><span class="small muted">共 <?= count($g['docs']) ?> 份文件</span><?php } elseif ($pageText) { ?><span class="small muted">這份文件第 <?= $e($pageText) ?> 頁</span><?php } ?></div>
   <?php } elseif ($isAI) { ?><div class="bigline"><span class="bignum"><?= $e(SiteHelper::hms($this->ai_ivod->開始時間 ?? '')) ?></span></div><?php } ?>
-  <div class="meta"><span><?= count($m->dates) > 1 ? '分 ' . count($m->dates) . ' 天開：' : '' ?><?= $e(implode('、', array_map([SiteHelper::class, 'fmtFull'], $m->dates))) ?></span><?php if ($m->chair) { ?><span>主席：<a class="linkish" href="<?= isset($parties[$m->chair]) ? '/legislator/' . rawurlencode($m->chair) : '/search?q=' . rawurlencode($m->chair) ?>"><?= $e($m->chair) ?></a></span><?php } ?></div>
+  <div class="meta"><span><?= count($m->dates) > 1 ? '分 ' . count($m->dates) . ' 天開：' : '' ?><?= implode('、', array_map([SiteHelper::class, 'fmtFull'], $m->dates)) ?></span><?php if ($m->chair) { ?><span>主席：<a class="linkish" href="<?= isset($parties[$m->chair]) ? '/legislator/' . rawurlencode($m->chair) : '/search?q=' . rawurlencode($m->chair) ?>"><?= $e($m->chair) ?></a></span><?php } ?></div>
   <button type="button" class="minfobtn" data-act="minfo" aria-expanded="false"><span>會議資訊：<?= $e(implode('、', $minfo)) ?></span><span class="mi-o">展開 ▾</span><span class="mi-c">收起 ▴</span></button>
   <div class="ctx">
     <?php if ($m->subject) { ?><details class="reason" open><summary>會議事由：</summary><div style="margin-top:6px;white-space:pre-wrap"><?= $e($m->subject) ?></div></details><?php } ?>
@@ -127,7 +127,7 @@ $minfo = array_filter([$m->subject ? '事由' : '', $bills ? '議案' : '', $m->
       $multiDate = count(array_unique(array_column($this->pdfs, 'date'))) > 1;
     ?><details class="gzpdfs"><summary>開啟公報 PDF（<?= count($this->pdfs) ?> 份）</summary><ol>
       <?php foreach ($this->pdfs as $p) { $pg = $p['page_start'] ? ('第 ' . $p['page_start'] . ($p['page_end'] && $p['page_end'] != $p['page_start'] ? '–' . $p['page_end'] : '') . ' 頁') : ''; ?>
-      <li><a href="<?= $e($p['url']) ?>" target="_blank" rel="noopener"><?php $gn = MeetHelper::gazetteSectionName($p['content']) ?: '公報'; ?><span class="gn" title="<?= $e($gn) ?>"><?= $e(mb_strlen($gn) > 50 ? mb_substr($gn, 0, 50) . '…' : $gn) ?></span><span class="gm muted"><?= $e(implode(' · ', array_filter([$multiName ? $p['meet_name'] : '', ($multiDate and $p['date']) ? SiteHelper::fmtFull(substr($p['date'], 0, 10)) : '', $p['gazette_id'] ? MeetHelper::gazetteVol($p['gazette_id']) : '', $pg]))) ?> ↗</span></a></li>
+      <li><a href="<?= $e($p['url']) ?>" target="_blank" rel="noopener"><?php $gn = MeetHelper::gazetteSectionName($p['content']) ?: '公報'; ?><span class="gn" title="<?= $e($gn) ?>"><?= $e(mb_strlen($gn) > 50 ? mb_substr($gn, 0, 50) . '…' : $gn) ?></span><span class="gm muted"><?= implode(' · ', array_filter([$multiName ? $e($p['meet_name']) : '', ($multiDate and $p['date']) ? SiteHelper::fmtFull(substr($p['date'], 0, 10)) : '', $p['gazette_id'] ? $e(MeetHelper::gazetteVol($p['gazette_id'])) : '', $e($pg)])) ?> ↗</span></a></li>
       <?php } ?>
     </ol></details><?php } elseif ($pdf) { ?><a href="<?= $e($pdf) ?>" target="_blank" rel="noopener">開啟公報 PDF ↗</a><?php } ?><?php if ($lyzer) { ?><a class="ext" href="<?= $e($lyzer) ?>" target="_blank" rel="noopener">看這場的 AI 摘要（LYZER，外部網站）↗</a><?php } ?></div><?php } ?>
   <?php if ($isAI and $noGz) { ?><div class="simbanner"><b>這類會議多半沒有公報</b>　黨團協商約七成、非委員會的公聽會幾乎都不刊登公報，這場會一直是 AI 轉錄稿，不能引用，只能分享連結。</div><?php } ?>
@@ -247,7 +247,6 @@ if ($units) {
   <button type="button" class="tocbtn" data-act="mtoc">段落目錄 ☰</button>
   <aside class="toc" aria-label="段落目錄"><div class="tochead"><h3>段落目錄</h3><button type="button" class="linkish tocx" data-act="mtoc">關閉 ✕</button></div>
   <?php if ($isGZ and $units) { ?>
-    <?php if (!$seg and !$g['segmented']) { ?><p class="muted small" style="padding:0 10px">這類會議還沒有分段，目錄依公報的議程項目與質詢輪次列出。</p><?php } ?>
     <?php if (($m->segmenter ?? '') === '委員會預算審查') { $orgs = []; foreach ($units as $u) { foreach ($u['items'] as $it) { if ($it['kind'] === 'group') { $orgs[SectionHelper::name($it['label'])] = true; } } } if (count($orgs) > 1) { ?>
     <div class="tocorg"><label class="muted small">機關 <select data-tocorg><option value="">全部</option><?php foreach (array_keys($orgs) as $o) { ?><option value="<?= $e($o) ?>"><?= $e($o) ?></option><?php } ?></select></label><span class="muted small">依主席宣告的機關分組，可能不完整</span></div>
     <?php } } ?>

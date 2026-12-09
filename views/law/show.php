@@ -30,7 +30,7 @@ $step_plain = Glossary::stepPlain();
         $last = $j === count($br['steps']) - 1;
         $rg = $br['range'][$s['l']] ?? [];
         $multi = count($rg) > 1;
-        $date = $multi ? SiteHelper::mmdd($rg[0]) . '–<br>' . SiteHelper::mmdd(end($rg)) : SiteHelper::mmdd($s['date']);
+        $date = $multi ? SiteHelper::ymd($rg[0]) . '–<br>' . SiteHelper::ymd(end($rg)) : SiteHelper::ymd($s['date']);
         $plain = $step_plain[$s['l']] ?? '';
         if ($multi) { $plain .= '（' . $nb . ' 件提案各自在不同日期）'; }
         $ms = ($s['id'] and !$multi) ? array_merge([['id' => $s['id'], 'date' => $s['date']]], $s['more']) : [];
@@ -39,10 +39,10 @@ $step_plain = Glossary::stepPlain();
         } elseif ($s['l'] === '黨團協商') {
             $plain = '各黨團代表協商這個草案';
         }
-        if (count($ms) > 1) { $plain .= '。這件草案先後排進 ' . count($ms) . ' 次院會的討論事項'; $date = SiteHelper::mmdd($ms[0]['date']) . '–<br>' . SiteHelper::mmdd(end($ms)['date']); }
+        if (count($ms) > 1) { $plain .= '。這件草案先後排進 ' . count($ms) . ' 次院會的討論事項'; $date = SiteHelper::ymd($ms[0]['date']) . '–<br>' . SiteHelper::ymd(end($ms)['date']); }
       ?>
         <li class="<?= $last ? 'now' : '' ?>"><span class="bdate"><?= $date ?></span><span class="bdot" aria-hidden="true"></span><div class="bbody"><b><?= $this->escape($s['l']) ?></b><?= $last ? '<span class="flag">' . ($s['l'] === '院會三讀' ? '已完成' : '目前停在這裡') . '</span>' : '' ?><p><?= $plain ?></p>
-          <?php if ($ms) { ?><div class="blinks"><?php foreach ($ms as $x) { $nth = preg_match('#院會-\d+-\d+-(\d+)$#', $x['id'], $mm) ? $mm[1] : ''; ?><a class="linkish small" href="/meet/<?= rawurlencode($x['id']) ?>">看 <?= SiteHelper::mmdd($x['date']) ?> <?= $nth ? "第 {$nth} 次院會" : ($s['l'] === '委員會審查' ? '這場委員會' : ($s['l'] === '黨團協商' ? '這場協商' : '這場會議')) ?> →</a><?php } ?></div><?php } ?>
+          <?php if ($ms) { ?><div class="blinks"><?php foreach ($ms as $x) { $nth = preg_match('#院會-\d+-\d+-(\d+)$#', $x['id'], $mm) ? $mm[1] : ''; ?><a class="linkish small" href="/meet/<?= rawurlencode($x['id']) ?>">看 <?= SiteHelper::ymd($x['date']) ?> <?= $nth ? "第 {$nth} 次院會" : ($s['l'] === '委員會審查' ? '這場委員會' : ($s['l'] === '黨團協商' ? '這場協商' : '這場會議')) ?> →</a><?php } ?></div><?php } ?>
         </div></li>
       <?php } ?>
       </ol></div>

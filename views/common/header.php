@@ -29,6 +29,7 @@ if (isset($this->today_meets)) {
   <link rel="stylesheet" href="/static/css/common.css?v=<?= filemtime(MINI_ENGINE_ROOT . '/static/css/common.css') ?>">
 </head>
 <body class="<?= $this->escape($this->body_class ?? '') ?>">
+<script>try { document.body.dataset.era = localStorage.getItem('lymeet-era') || 'roc'; } catch (e) {}</script>
 <header class="site gutter"><div class="wrap">
   <a class="brand" href="/" aria-label="回首頁"><img src="/static/img/logo-mark-dark.svg" width="34" height="27" alt=""><span class="zh">立法院會議逐字稿</span></a>
   <div class="mbtns">

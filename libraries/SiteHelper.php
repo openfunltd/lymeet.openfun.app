@@ -35,13 +35,35 @@ class SiteHelper
         return substr($d, 5, 2) . '/' . substr($d, 8, 2) . '（' . self::dow($d) . '）';
     }
 
-    /** 2026-07-17 → 2026/07/17（五） */
+    /**
+     * 年份：民國、西元都輸出，依頁尾的設定（body[data-era]，存在 localStorage）只顯示一種，預設民國。
+     * 回傳 HTML，不能放進屬性。
+     */
+    public static function year($d)
+    {
+        $y = intval(substr((string)$d, 0, 4));
+        if (!$y) {
+            return '';
+        }
+        return '<span class="era-roc">' . ($y - 1911) . '</span><span class="era-ad">' . $y . '</span>';
+    }
+
+    /** 2026-07-17 → 115/07/17（西元設定時 2026/07/17），HTML */
+    public static function ymd($d)
+    {
+        if (!$d) {
+            return '';
+        }
+        return self::year($d) . '/' . substr($d, 5, 2) . '/' . substr($d, 8, 2);
+    }
+
+    /** 2026-07-17 → 115/07/17（五），HTML */
     public static function fmtFull($d)
     {
         if (!$d) {
             return '';
         }
-        return str_replace('-', '/', $d) . '（' . self::dow($d) . '）';
+        return self::ymd($d) . '（' . self::dow($d) . '）';
     }
 
     /** 2026-07-17 → 07/17 */
@@ -136,7 +158,7 @@ class SiteHelper
         if (!$d) {
             return '';
         }
-        return sprintf('<span class="dnum">%s</span><span class="dwk">星期%s</span>', self::mmdd($d), self::dow($d));
+        return sprintf('<span class="dyr">%s 年</span><span class="dnum">%s</span><span class="dwk">星期%s</span>', self::year($d), self::mmdd($d), self::dow($d));
     }
 
     /** 院會：三讀 N 案、表決 N 次；已排定的院會：排入討論事項 */
