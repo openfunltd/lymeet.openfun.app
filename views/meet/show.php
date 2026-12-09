@@ -104,13 +104,13 @@ $minfo = array_filter([$m->subject ? '事由' : '', $bills ? '議案' : '', $m->
   <div class="row"><?= SiteHelper::statusTag($m) ?><?= SiteHelper::kind($m) ?></div>
   <h1><?= $e($m->title) ?></h1>
   <?php if ($isGZ and $gzVol) { ?><div class="bigline"><span class="small">公報</span><span class="bignum"><?= $e($gzVol) ?></span><?php if ($wholeMeet and count($g['docs']) > 1) { ?><span class="small muted">共 <?= count($g['docs']) ?> 份文件</span><?php } elseif ($pageText) { ?><span class="small muted">這份文件第 <?= $e($pageText) ?> 頁</span><?php } ?></div>
-  <?php } elseif ($isAI) { ?><div class="bigline"><span class="bignum"><?= $e(SiteHelper::hms($this->ai_ivod->開始時間 ?? '')) ?></span><span>點逐字稿裡任何一句，就從那句開始播放</span></div><?php } ?>
+  <?php } elseif ($isAI) { ?><div class="bigline"><span class="bignum"><?= $e(SiteHelper::hms($this->ai_ivod->開始時間 ?? '')) ?></span></div><?php } ?>
   <div class="meta"><span><?= count($m->dates) > 1 ? '分 ' . count($m->dates) . ' 天開：' : '' ?><?= $e(implode('、', array_map([SiteHelper::class, 'fmtFull'], $m->dates))) ?></span><?php if ($m->chair) { ?><span>主席：<a class="linkish" href="<?= isset($parties[$m->chair]) ? '/legislator/' . rawurlencode($m->chair) : '/search?q=' . rawurlencode($m->chair) ?>"><?= $e($m->chair) ?></a></span><?php } ?></div>
   <button type="button" class="minfobtn" data-act="minfo" aria-expanded="false"><span>會議資訊：<?= $e(implode('、', $minfo)) ?></span><span class="mi-o">展開 ▾</span><span class="mi-c">收起 ▴</span></button>
   <div class="ctx">
-    <?php if ($m->subject) { ?><details class="reason" <?= $m->status === 'processing' ? 'open' : '' ?>><summary>這場會議要討論什麼（會議事由）</summary><div style="margin-top:6px;white-space:pre-wrap"><?= $e($m->subject) ?></div></details><?php } ?>
+    <?php if ($m->subject) { ?><details class="reason" open><summary>會議事由：</summary><div style="margin-top:6px;white-space:pre-wrap"><?= $e($m->subject) ?></div></details><?php } ?>
     <?php if ($m->docs) { ?><details class="bills docs"><summary>會議文件（<?= count($m->docs) ?> 份）</summary><ul><?php foreach ($m->docs as $d) { ?><li><a href="<?= $e($d['url']) ?>" target="_blank" rel="noopener"><?= $e($d['title']) ?> ↗</a><span class="ft"><?= $e($d['type']) ?></span></li><?php } ?></ul><p class="muted small" style="margin-top:8px">由立法院議事網提供，例如部會的書面報告。目前只能搜尋文件標題。</p></details><?php } ?>
-    <?php if ($bills) { ?><details class="bills"><summary>這場討論的<?= Glossary::term('議案') ?>（<?= count($bills) ?> 件）</summary><ul>
+    <?php if ($bills) { ?><details class="bills"><summary><?= Glossary::term('議案') ?>（<?= count($bills) ?>）：</summary><ul>
       <?php foreach (array_slice($bills, 0, 40) as $b) { $title = $b->議案名稱 ?? ($b->標題 ?? ''); ?>
       <li><?= $e($title) ?>
         <?php $st = LawHelper::billSteps($b); $i = -1; foreach ($st as $j => $s) { if ($s['id'] === $m->id) { $i = $j; } } ?>
@@ -120,7 +120,7 @@ $minfo = array_filter([$m->subject ? '事由' : '', $bills ? '議案' : '', $m->
       <?php } ?>
     </ul></details><?php } ?>
   </div>
-  <?php if ($isAI) { ?><div class="banner ai"><span><span class="dl">電腦自動產生，可能有錯字或認錯人，所以這個版本不提供引文。要確認請點一句聽原音。公報出版後會自動換成正式紀錄，到時就能引用。</span><span class="mo">AI 自動轉錄可能有錯，不提供引文；點一句聽原音。</span></span></div>
+  <?php if ($isAI) { ?><div class="banner ai"><span>AI 轉錄稿非官方紀錄，引用請以公報為準。</span></div>
   <?php } elseif ($isGZ and ($pdf or $lyzer)) { ?><div class="banner gz"><?php if ($pdf and count($this->pdfs) > 1) {
       // 每個章節一個 PDF：列出卷期冊、頁碼、章節名稱；會議名稱、日期只有各章節不同時才列
       $multiName = count(array_unique(array_column($this->pdfs, 'meet_name'))) > 1;
@@ -131,7 +131,6 @@ $minfo = array_filter([$m->subject ? '事由' : '', $bills ? '議案' : '', $m->
       <?php } ?>
     </ol></details><?php } elseif ($pdf) { ?><a href="<?= $e($pdf) ?>" target="_blank" rel="noopener">開啟公報 PDF ↗</a><?php } ?><?php if ($lyzer) { ?><a class="ext" href="<?= $e($lyzer) ?>" target="_blank" rel="noopener">看這場的 AI 摘要（LYZER，外部網站）↗</a><?php } ?></div><?php } ?>
   <?php if ($isAI and $noGz) { ?><div class="simbanner"><b>這類會議多半沒有公報</b>　黨團協商約七成、非委員會的公聽會幾乎都不刊登公報，這場會一直是 AI 轉錄稿，不能引用，只能分享連結。</div><?php } ?>
-  <?php if ($isAI and !empty($ai['coverage']['gap'])) { $cv = $ai['coverage']; ?><div class="simbanner"><b>逐字稿有缺口</b>　這支影片的逐字稿只涵蓋 <?= SiteHelper::clockAt($this->ai_ivod->開始時間 ?? null, $cv['from']) ?? SiteHelper::fmtSec($cv['from']) ?>–<?= SiteHelper::clockAt($this->ai_ivod->開始時間 ?? null, $cv['to']) ?? SiteHelper::fmtSec($cv['to']) ?>，其餘沒有轉錄。</div><?php } ?>
   <?php if ($this->from_ai and $isGZ) { ?><div class="banner ai landing"><span class="lbl">這個連結分享時還是 AI 轉錄稿</span><span>這段現在已換成公報正式紀錄，文字可能不同。請按「播放這個段落」聽原音核對。</span></div><?php } ?>
 </div>
 
