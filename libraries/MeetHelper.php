@@ -551,7 +551,7 @@ class MeetHelper
             '會議代碼' => $meet_id,
             'limit' => 10000,
             'sort' => '順序<',
-            'output_fields' => ['發言編號', '文件編號', '公報編號', '日期', '順序', '區塊種類', '段落', '發言者', '發言者身分', '發言者職稱', '質詢輪次', '質詢輪次委員', '內文', '發言時間', '時間來源', '影片', '公報起始頁', '公報結束頁', '來源網址'],
+            'output_fields' => ['發言編號', '文件編號', '公報編號', '日期', '順序', '區塊種類', '段落', '發言者', '發言者身分', '發言者職稱', '質詢輪次', '質詢輪次委員', '內文', '發言時間', '時間來源', '影片', '公報起始頁', '公報結束頁', '來源網址', 'PDF檔名', 'PDF起始頁', 'pdf_file', 'pdf_page'],
         ]);
         $r = LYAPI::speeches($qs, "公報文件 {$doc_id} 的發言");
         return (array)($r->speeches ?? []);
@@ -564,7 +564,7 @@ class MeetHelper
             '會議代碼' => $meet_id,
             'limit' => 10000,
             'sort' => ['文件編號<', '順序<'],
-            'output_fields' => ['發言編號', '文件編號', '公報編號', '日期', '順序', '區塊種類', '段落', '發言者', '發言者身分', '發言者職稱', '質詢輪次', '質詢輪次委員', '內文', '發言時間', '時間來源', '影片', '公報起始頁', '公報結束頁', '來源網址'],
+            'output_fields' => ['發言編號', '文件編號', '公報編號', '日期', '順序', '區塊種類', '段落', '發言者', '發言者身分', '發言者職稱', '質詢輪次', '質詢輪次委員', '內文', '發言時間', '時間來源', '影片', '公報起始頁', '公報結束頁', '來源網址', 'PDF檔名', 'PDF起始頁', 'pdf_file', 'pdf_page'],
         ]);
         $r = LYAPI::speeches($qs, "會議 {$meet_id} 的公報發言");
         return (array)($r->speeches ?? []);
@@ -831,9 +831,102 @@ class MeetHelper
                 'page_start' => $r->page_start ?? null,
                 'page_end' => $r->page_end ?? null,
                 'content' => $r->content ?? '',
+                'meet_name' => $r->meet_name ?? '',
+                'date' => ($r->meetingDate ?? [])[0] ?? '',
+                'offset' => $r->pdf_page_offset ?? null,
+                'docs' => $r->agenda_lcidc_ids ?? [],
             ];
         }
         return array_values($pdfs);
+    }
+
+    /**
+     * 每則發言屬於公報哪個章節（各章節有自己的 PDF）。發言索引的「公報起始頁」是整份 doc 檔的起始頁，沒有逐則頁碼，
+     * 所以改對章節：同一份 doc 檔（agenda_lcidc_ids）裡的章節依序排，發言的「段落」含章節名稱關鍵字就前進到那個章節，
+     * 段落空白或對不到就沿用前一則（只往後、不往回）。
+     * 回傳 [發言編號 => ['url', 'vol' 卷期冊, 'pages' 頁碼範圍文字, 'name' 章節名稱]]
+     */
+    public static function speechSources(array $pdfs, array $blocks)
+    {
+        $by_doc = [];
+        foreach ($pdfs as $p) {
+            foreach ($p['docs'] ?? [] as $d) {
+                $by_doc[$d][] = $p;
+            }
+        }
+        foreach ($by_doc as $d => $list) {
+            usort($by_doc[$d], fn($x, $y) => [$x['gazette_id'], intval($x['page_start'])] <=> [$y['gazette_id'], intval($y['page_start'])]);
+        }
+        $names = [];
+        foreach ($pdfs as $p) {
+            $names[basename(parse_url($p['url'], PHP_URL_PATH))] = self::gazetteSectionName($p['content']);
+        }
+        $ret = [];
+        $doc = null;
+        $cur = 0;
+        foreach ($blocks as $b) {
+            // 匯入時已對到逐則頁次（PDF檔名＋PDF起始頁，印刷頁碼在公報起始頁／結束頁）；LYAPI 還沒加中文欄位名前是 pdf_file／pdf_page
+            $file = $b->PDF檔名 ?? ($b->pdf_file ?? null);
+            $pp = $b->PDF起始頁 ?? ($b->pdf_page ?? null);
+            if ($file and preg_match('#^LCIDC01_(\d{3})(\d{2})\d{2}_\d+\.pdf$#', $file, $m)) {
+                $ps = intval($b->公報起始頁 ?? 0);
+                $pe = intval($b->公報結束頁 ?? 0);
+                $ret[$b->發言編號] = [
+                    'url' => sprintf('https://ppg.ly.gov.tw/ppg/PublicationBulletinDetail/download/communique1/final/pdf/%d/%d/%s', $m[1], $m[2], $file) . ($pp ? '#page=' . intval($pp) : ''),
+                    'vol' => self::gazetteVol((string)($b->公報編號 ?? '')),
+                    'pages' => $ps ? ($ps . (($pe and $pe > $ps) ? '–' . $pe : '')) : '',
+                    'name' => $names[$file] ?? '',
+                    'exact' => true,
+                ];
+                continue;
+            }
+            $d = (string)($b->文件編號 ?? '');
+            $list = $by_doc[$d] ?? [];
+            if (!$list) {
+                continue;
+            }
+            if ($d !== $doc) {
+                $doc = $d;
+                $cur = 0;
+            }
+            $sec = preg_replace('#\s+#u', '', (string)($b->段落 ?? ''));
+            if ($sec !== '') {
+                for ($j = $cur; $j < count($list); $j ++) {
+                    $key = self::gazetteSectionKey($list[$j]['content']);
+                    if ($key !== '' and mb_strpos($sec, $key) !== false) {
+                        $cur = $j;
+                        break;
+                    }
+                }
+            }
+            $p = $list[$cur];
+            $ps = intval($p['page_start']);
+            $pe = intval($p['page_end']);
+            $ret[$b->發言編號] = [
+                'url' => $p['url'],
+                'vol' => $p['gazette_id'] ? self::gazetteVol($p['gazette_id']) : '',
+                'pages' => $ps ? ($ps . (($pe and $pe !== $ps) ? '–' . $pe : '')) : '',
+                'name' => self::gazetteSectionName($p['content']),
+            ];
+        }
+        return $ret;
+    }
+
+    /** 章節名稱拿來比對段落的關鍵字：法律／條例／預算案名稱，沒有就取前 8 字（報告事項、國是論壇、黨團提案…） */
+    protected static function gazetteSectionKey($content)
+    {
+        $t = preg_replace('#\s+#u', '', preg_replace('#^討論事項#u', '', self::gazetteSectionName($content)));
+        if (preg_match('#^(.{2,40}?(?:條例|預算案|法))#u', $t, $m)) {
+            return $m[1];
+        }
+        return mb_substr($t, 0, 8);
+    }
+
+    /** 公報章節名稱：拿掉「（前接第一冊、後接第三冊）」這類分冊標記 */
+    public static function gazetteSectionName($content)
+    {
+        $t = trim(preg_replace('#\s+#u', ' ', (string)$content));
+        return trim(preg_replace('#[（(](?:前接|後接)[^）)]*[）)]#u', '', $t));
     }
 
     /** 公報卷期（公報編號 1156001 → 115卷60期1冊） */

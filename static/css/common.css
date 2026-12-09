@@ -207,9 +207,14 @@ details.bills ul{margin:8px 0 0;padding-left:18px;font-size:.9rem;display:flex;f
 .livecta .dot{width:8px;height:8px;border-radius:50%;background:var(--live)}
 .extlinks{display:flex;gap:8px;flex-wrap:wrap}
 .doc-nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.docsep{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;margin:28px 0 12px;padding:8px 0 6px;border-top:2px solid var(--ink);font-size:.8125rem;scroll-margin-top:80px}
-.docsep .dn{font-weight:700}
-.docsep:first-child{margin-top:0}
+.docanchor{height:0;scroll-margin-top:80px}
+.gzpdfs summary{cursor:pointer;color:inherit;text-decoration:underline;text-underline-offset:2px}
+.gzpdfs ol{margin:8px 0 4px;padding-left:1.6em;max-height:50vh;overflow:auto;font-size:.8125rem}
+.gzpdfs li{margin:3px 0}
+.gzpdfs li a{display:flex;flex-wrap:wrap;gap:0 8px;text-decoration:none}
+.gzpdfs li a:hover .gn{text-decoration:underline}
+.gzpdfs .gm{font-size:.75rem}
+.speech .act.src{color:var(--muted)}
 .atl{position:fixed;left:0;right:0;bottom:var(--barh,0px);z-index:11;background:var(--surface);border-top:1px solid var(--line-strong);box-shadow:0 -4px 16px rgba(20,16,46,.06);padding:6px 0 8px}
 .atl .ahead{display:flex;gap:10px;align-items:baseline;font-size:.75rem;color:var(--muted);margin-bottom:4px;min-width:0}
 .atl .ak{font-weight:700;color:var(--ink)}
