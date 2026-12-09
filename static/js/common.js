@@ -106,6 +106,11 @@
   var vshut = true, vmin = window.innerWidth <= 860;
   var videos = MEET ? MEET.videos : [];
   var clips = MEET ? MEET.clips : [];
+  /* 影片秒數 → 真實時刻（影片開始時刻＋秒數，跟伺服器端 SiteHelper::clockAt 一樣）；沒有開始時刻才退回影片時間 */
+  function startSec(v) { var m = v && /T(\d{2}):(\d{2}):(\d{2})/.exec(v.start || ''); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : null; }
+  function clk(sec, v) { var s0 = startSec(v); return s0 == null ? fmt(sec) : fmt((s0 + Math.max(0, Math.floor(Number(sec) || 0))) % 86400); }
+  /* 真實時刻（hh:mm:ss）→ 影片秒數；跨午夜的影片加一天 */
+  function clkToOffset(s, v) { var t = parseTc(s), s0 = startSec(v); if (isNaN(t) || s0 == null) return t; var o = t - s0; return o < 0 ? o + 86400 : o; }
   function videoById(id) { for (var i = 0; i < videos.length; i++) if (videos[i].id === Number(id)) return videos[i]; return null; }
   function loadHls(cb) { if (window.Hls) return cb(); var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.15/hls.min.js'; s.onload = cb; s.onerror = cb; document.head.appendChild(s); }
   function attach(video, done) {
@@ -153,14 +158,14 @@
     var cur = playing;
     var curP = cur ? pct(player.currentTime || cur.offset) : null;
     var tl = segs.length ? segs.map(function (s, i) {
-      return '<button type="button" class="seg ' + (i % 2 ? 'alt' : '') + ' ' + (spot ? (s.name === spot ? 'hit' : 'dim') : '') + '" style="left:' + pct(s.offset) + '%;width:' + Math.max(pct(s.offsetEnd) - pct(s.offset), .6) + '%" title="' + esc(s.name) + ' ' + fmt(s.offset) + '–' + fmt(s.offsetEnd) + '" aria-label="' + esc(s.name) + ' 委員，' + fmt(s.offset) + '" data-seg="' + i + '"></button>';
+      return '<button type="button" class="seg ' + (i % 2 ? 'alt' : '') + ' ' + (spot ? (s.name === spot ? 'hit' : 'dim') : '') + '" style="left:' + pct(s.offset) + '%;width:' + Math.max(pct(s.offsetEnd) - pct(s.offset), .6) + '%" title="' + esc(s.name) + ' ' + clk(s.offset, v) + '–' + clk(s.offsetEnd, v) + '" aria-label="' + esc(s.name) + ' 委員，' + clk(s.offset, v) + '" data-seg="' + i + '"></button>';
     }).join('') + (curP != null ? '<span class="cursor" style="left:' + curP + '%"></span>' : '') : '<span class="none">這場還沒有依發言者分段的時間</span>';
     var days = videos.map(function (x) { return x; });
     var inner = '<button type="button" class="act mbarx" data-act="mbar"><span class="mbx-o">播放控制 ▴</span><span class="mbx-c">收起 ▾</span></button>' +
-      '<div class="now">' + (cur ? '<b>' + fmt(player.currentTime || cur.offset) + '</b>' + esc(cur.label) : '<b>' + (segs.length ? fmt(segs[0].offset) : '--:--:--') + '</b><span class="muted">按段落標題旁的「播放」開始</span>') + '</div>' +
+      '<div class="now">' + (cur ? '<b>' + clk(player.currentTime || cur.offset, v) + '</b>' + esc(cur.label) : '<b>' + (segs.length ? clk(segs[0].offset, v) : '--:--:--') + '</b><span class="muted">按段落標題旁的「播放」開始</span>') + '</div>' +
       '<div class="tlwrap">' + (videos.length > 1 ? '<div class="row small"><span class="muted">這場會議分 ' + videos.length + ' 支影片，選一支看：</span>' + videos.map(function (x) { return '<button type="button" class="chip btn" aria-pressed="' + (x.id === v.id) + '" data-vid="' + x.id + '">' + esc((x.start || '').slice(5, 16).replace('T', ' ')) + '</button>'; }).join('') + '</div>' : '') +
       (names.length > 1 ? '<div class="row small spotrow"><label class="muted">只看一位發言者 <select data-spot><option value="">全部</option>' + names.map(function (n) { return '<option value="' + esc(n) + '" ' + (n === spot ? 'selected' : '') + '>' + esc(n) + '（' + cnt(n) + ' 段）</option>'; }).join('') + '</select></label></div>' : '') +
-      '<div class="tl" id="tl">' + tl + '</div>' + (segs.length ? '<div class="lg"><span class="mono">' + fmt(0).slice(0, 5) + '</span><span>' + (spot ? '亮起來的是 ' + esc(spot) + ' 的段落' : '滑過色塊看是誰') + '</span><span class="mono">' + fmt(t1).slice(0, 5) + '</span></div>' : '') + '</div>' +
+      '<div class="tl" id="tl">' + tl + '</div>' + (segs.length ? '<div class="lg"><span class="mono">' + clk(0, v).slice(0, 5) + '</span><span>' + (spot ? '亮起來的是 ' + esc(spot) + ' 的段落' : '滑過色塊看是誰') + '</span><span class="mono">' + clk(t1, v).slice(0, 5) + '</span></div>' : '') + '</div>' +
       '<div class="btns"><button type="button" class="act" data-act="tocur" ' + (cur ? '' : 'disabled') + '>回到正在播放的段落</button><button type="button" class="act" data-act="clip" ' + (cur ? '' : 'disabled') + ' title="' + (cur ? '' : '先播放一段，才能擷取') + '">分享或下載這段影片</button>' + (v.ivod_url ? '<a class="act" href="' + esc(v.ivod_url) + '" target="_blank" rel="noopener">在 IVOD 開啟 ↗</a>' : '') + '</div>';
     var vc = $('#vctl'), wide = window.matchMedia('(min-width:1200px)').matches;
     document.body.classList.toggle('vshut', vshut);
@@ -171,7 +176,7 @@
     if (vd) {
       var old = $('.vpill,.vclose,.vtoggle', vd); $$('.vpill,.vclose,.vtoggle', vd).forEach(function (x) { x.remove(); });
       if (wide) {
-        if (vshut) { var b = document.createElement('button'); b.type = 'button'; b.className = 'vpill'; if (cur) { b.dataset.act = 'vopen'; } else if (segs.length) { b.dataset.play = segs[0].offset; b.dataset.ivod = v.id; b.dataset.label = segs[0].name + ' 委員'; } else { b.dataset.play = 0; b.dataset.ivod = v.id; b.dataset.label = ''; } b.innerHTML = '<span class="vplay">▶</span>' + (cur ? '展開影片 <span class="mono small">' + fmt(cur.offset) + '</span>' : '看影片'); vd.appendChild(b); }
+        if (vshut) { var b = document.createElement('button'); b.type = 'button'; b.className = 'vpill'; if (cur) { b.dataset.act = 'vopen'; } else if (segs.length) { b.dataset.play = segs[0].offset; b.dataset.ivod = v.id; b.dataset.label = segs[0].name + ' 委員'; } else { b.dataset.play = 0; b.dataset.ivod = v.id; b.dataset.label = ''; } b.innerHTML = '<span class="vplay">▶</span>' + (cur ? '展開影片 <span class="mono small">' + clk(cur.offset, v) + '</span>' : '看影片'); vd.appendChild(b); }
         else { var c = document.createElement('button'); c.type = 'button'; c.className = 'linkish small vclose'; c.dataset.act = 'vshut'; c.textContent = '收起影片，讓逐字稿變寬 ✕'; vd.insertBefore(c, vd.firstChild); }
       } else {
         vd.classList.toggle('min', vmin);
@@ -193,7 +198,7 @@
         for (var i = 0; i < sentences.length; i++) { var s = sentences[i]; if (Number(s.dataset.ivod) !== current.id) continue; if (Number(s.dataset.play) <= t) best = s; else break; }
         if (best !== lastHl) { if (lastHl) lastHl.classList.remove('playing'); if (best) best.classList.add('playing'); lastHl = best; }
       }
-      if (Date.now() - lastTick > 1000) { lastTick = Date.now(); var nb = $('.now b'); if (nb && playing) nb.textContent = fmt(t); var cu = $('#tl .cursor'); if (cu && barhost._video) { var tt1 = Math.max(barhost._video.duration || 1, 1); cu.style.left = (t / tt1 * 100) + '%'; } }
+      if (Date.now() - lastTick > 1000) { lastTick = Date.now(); var nb = $('.now b'); if (nb && playing) nb.textContent = clk(t, barhost._video || current); var cu = $('#tl .cursor'); if (cu && barhost._video) { var tt1 = Math.max(barhost._video.duration || 1, 1); cu.style.left = (t / tt1 * 100) + '%'; } }
     });
     var params = new URLSearchParams(location.search);
     if (params.get('t')) { vshut = false; document.body.classList.remove('vshut'); seek(params.get('ivod') || (videos[0] && videos[0].id), params.get('t'), false); playing = { ivod: Number(params.get('ivod') || videos[0].id), offset: Number(params.get('t')), anchor: '', label: '' }; renderBar(); }
@@ -217,14 +222,14 @@
     var gz = MEET.gazette;
     var ver = isAI ? 'AI 轉錄稿（電腦自動產生，可能有誤，請以原音核對）' : '公報定稿' + (gz && gz.vol ? '（' + gz.vol + (gz.pages ? '，這段所在文件的第 ' + gz.pages + ' 頁' : '') + '）' : '');
     var url = location.origin + '/meet/' + encodeURIComponent(MEET.id) + (isAI ? '?from=ai' : (gz && gz.doc ? '?doc=' + encodeURIComponent(gz.doc) : '')) + '#' + key;
-    var vt = b.t; var qs = from != null ? from : vt;
+    var vt = b.t; var qs = from != null ? from : vt; var bv = videoById(b.ivod);
     var vday = (MEET.dates && MEET.dates[0]) || MEET.date;
-    var cite = '「' + text + '」\n—— ' + b.who + '，' + MEET.title + '，' + String(vday).replace(/-/g, '/') + '\n版本：' + ver + '\n' + (vt != null ? '影片：' + (isAI ? '' : '約 ') + '這段發言從 ' + fmt(vt) + ' 開始' + (isAI ? '' : '（公報版的時間是估計值）') + '\n' : '') + '連結：' + url;
+    var cite = '「' + text + '」\n—— ' + b.who + '，' + MEET.title + '，' + String(vday).replace(/-/g, '/') + '\n版本：' + ver + '\n' + (vt != null ? '時間：' + (isAI ? '' : '約 ') + '這段發言從 ' + clk(vt, bv) + ' 開始' + (isAI ? '' : '（公報版的時間是估計值）') + '\n' : '') + '連結：' + url;
     var cut = text.slice(-2) === '……' && !useSel;
     var end = b.tend != null ? b.tend : (vt != null ? vt + 180 : null);
-    var dl = (vt != null && end != null && b.ivod) ? '<div class="grp"><h3>下載這段影片</h3><div class="row small"><label>開始 <input type="text" id="qs" value="' + fmt(qs) + '" placeholder="hh:mm:ss"></label><label>結束 <input type="text" id="qe" value="' + fmt(end) + '" placeholder="hh:mm:ss"></label><button type="button" class="act" data-act="dl" data-ivod="' + b.ivod + '">擷取並下載</button></div><p class="muted small" id="dlstatus">' + (from != null ? '已帶入正在播放的時間，到這段發言結束' : '已帶入這段發言的開始與結束時間') + '，可以再調整。</p></div>' : '';
+    var dl = (vt != null && end != null && b.ivod) ? '<div class="grp"><h3>下載這段影片</h3><div class="row small"><label>開始 <input type="text" id="qs" value="' + clk(qs, bv) + '" placeholder="hh:mm:ss"></label><label>結束 <input type="text" id="qe" value="' + clk(end, bv) + '" placeholder="hh:mm:ss"></label><button type="button" class="act" data-act="dl" data-ivod="' + b.ivod + '">擷取並下載</button></div><p class="muted small" id="dlstatus">' + (from != null ? '已帶入正在播放的時間，到這段發言結束' : '已帶入這段發言的開始與結束時間') + '，可以再調整。</p></div>' : '';
     layer.innerHTML = isAI ?
-      '<div class="sheet-bg" data-close><div class="sheet" role="dialog" aria-modal="true" aria-label="分享這段"><div class="sechead"><h2>分享這段</h2><button type="button" class="linkish" data-close>關閉</button></div><div class="banner ai small"><span>AI 轉錄稿可能有錯字或認錯人，所以不提供引文。公報出版後，這段才能引用。</span></div><div class="row"><button type="button" class="act primary" data-copytext="' + esc(url) + '">複製這段的連結</button></div><p class="muted small">對方打開連結，影片會停在這段' + (vt != null ? '（' + fmt(vt) + '）' : '') + '，可以自己聽原音。</p>' + dl + '</div></div>' :
+      '<div class="sheet-bg" data-close><div class="sheet" role="dialog" aria-modal="true" aria-label="分享這段"><div class="sechead"><h2>分享這段</h2><button type="button" class="linkish" data-close>關閉</button></div><div class="banner ai small"><span>AI 轉錄稿可能有錯字或認錯人，所以不提供引文。公報出版後，這段才能引用。</span></div><div class="row"><button type="button" class="act primary" data-copytext="' + esc(url) + '">複製這段的連結</button></div><p class="muted small">對方打開連結，影片會停在這段' + (vt != null ? '（' + clk(vt, bv) + '）' : '') + '，可以自己聽原音。</p>' + dl + '</div></div>' :
       '<div class="sheet-bg" data-close><div class="sheet" role="dialog" aria-modal="true" aria-label="引用這段話"><div class="sechead"><h2>引用這段話</h2><button type="button" class="linkish" data-close>關閉</button></div><p class="muted small">' + (useSel ? '已帶入選取的句子。' : cut ? '這段超過 220 字，引文只帶入開頭。想引用特定幾句，請先選取句子再按「引用這段」。' : '帶入了整段。想只引用其中幾句，請先選取句子再按「引用這段」。') + '</p><pre id="cite">' + esc(cite) + '</pre><div class="row"><button type="button" class="act primary" data-copy="cite">複製引文</button><button type="button" class="act" data-copytext="' + esc(url) + '">複製這段的連結</button></div>' + (b.who === '發言者待確認' ? '<div class="banner ai small"><span>這段的發言者待確認。引用前，請播放這個段落確認是誰說的。</span></div>' : '') + dl + '</div></div>';
   }
   function parseTc(s) { var p = String(s || '').trim().split(':').map(Number); if (p.some(isNaN) || !p.length) return NaN; if (p.length === 3) return p[0] * 3600 + p[1] * 60 + p[2]; if (p.length === 2) return p[0] * 60 + p[1]; return p[0]; }
@@ -310,7 +315,7 @@
     if (ds.act === 'tocur') { if (playing) { var el = document.getElementById(playing.anchor); if (el) el.scrollIntoView({ block: 'center' }); } return; }
     if (ds.act === 'clip') { var k = curKey(); if (k) openQuote(k, player ? player.currentTime : null); return; }
     if (ds.act === 'dl') {
-      var st = parseTc($('#qs').value), en = parseTc($('#qe').value), stat = $('#dlstatus'), v = videoById(ds.ivod);
+      var v = videoById(ds.ivod), st = clkToOffset($('#qs').value, v), en = clkToOffset($('#qe').value, v), stat = $('#dlstatus');
       if (isNaN(st) || isNaN(en) || !v) { stat.textContent = '請輸入正確的時間格式，例如 00:01:23'; return; }
       t.disabled = true;
       import('/static/js/clip.js').then(function (mod) {
@@ -323,7 +328,13 @@
     if (ds.jump !== undefined && ds.play === undefined) { document.body.classList.remove('mtoc'); var el2 = document.getElementById(ds.jump) || document.getElementById('sec-' + ds.jump); if (el2 && t.getAttribute('href').charAt(0) === '#') { e.preventDefault(); el2.scrollIntoView({ block: 'start' }); history.replaceState(null, '', '#' + ds.jump); } return; }
     if (ds.vid) { var vv = videoById(ds.vid); if (vv) { attach(vv); playing = null; barDay = vv.date; renderBar(); } return; }
     if (ds.seg !== undefined) { var s = barhost._segs[+ds.seg]; if (s) { var anchor = null; $$('.secblock[data-person="' + s.name + '"]').some(function (sb) { anchor = sb.id; return true; }); play(s.offset, s.ivod, anchor, s.name + ' 委員'); var el3 = anchor && document.getElementById(anchor); if (el3) el3.scrollIntoView({ block: 'center' }); } return; }
-    if (ds.play !== undefined) { e.preventDefault(); document.body.classList.remove('mtoc'); play(ds.play, ds.ivod, ds.anchor || (t.closest('.speech') || {}).id, ds.label); var sp = t.closest('.speech'); if (sp && sp.id) history.replaceState(null, '', '#' + sp.id); return; }
+    if (ds.play !== undefined) {
+      e.preventDefault(); document.body.classList.remove('mtoc');
+      // 左側目錄的項目：影片跳過去，逐字稿也捲到那段
+      var tocA = t.closest('.toc') && (t.getAttribute('href') || '').charAt(0) === '#' ? t.getAttribute('href').slice(1) : null;
+      var tocEl = tocA && document.getElementById(tocA);
+      play(ds.play, ds.ivod, ds.anchor || (tocEl ? tocA : (t.closest('.speech') || {}).id), ds.label);
+      if (tocEl) { tocEl.scrollIntoView({ block: 'start' }); history.replaceState(null, '', '#' + tocA); return; } var sp = t.closest('.speech'); if (sp && sp.id) history.replaceState(null, '', '#' + sp.id); return; }
     if (ds.quote) { openQuote(ds.quote); return; }
     if (ds.copy) { copy($('#' + ds.copy).textContent); return; }
     if (ds.copytext) { copy(ds.copytext); return; }

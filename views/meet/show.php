@@ -141,7 +141,7 @@ $minfo = array_filter([$m->subject ? '事由' : '', $bills ? '議案' : '', $m->
       <?php } ?>
     </ol></details><?php } elseif ($pdf) { ?><a href="<?= $e($pdf) ?>" target="_blank" rel="noopener">開啟公報 PDF ↗</a><?php } ?><?php if ($lyzer) { ?><a class="ext" href="<?= $e($lyzer) ?>" target="_blank" rel="noopener">看這場的 AI 摘要（LYZER，外部網站）↗</a><?php } ?></div><?php } ?>
   <?php if ($isAI and $noGz) { ?><div class="simbanner"><b>這類會議多半沒有公報</b>　黨團協商約七成、非委員會的公聽會幾乎都不刊登公報，這場會一直是 AI 轉錄稿，不能引用，只能分享連結。</div><?php } ?>
-  <?php if ($isAI and !empty($ai['coverage']['gap'])) { $cv = $ai['coverage']; ?><div class="simbanner"><b>逐字稿有缺口</b>　這支影片的逐字稿只涵蓋 <?= SiteHelper::fmtSec($cv['from']) ?>–<?= SiteHelper::fmtSec($cv['to']) ?>，其餘沒有轉錄。</div><?php } ?>
+  <?php if ($isAI and !empty($ai['coverage']['gap'])) { $cv = $ai['coverage']; ?><div class="simbanner"><b>逐字稿有缺口</b>　這支影片的逐字稿只涵蓋 <?= SiteHelper::clockAt($this->ai_ivod->開始時間 ?? null, $cv['from']) ?? SiteHelper::fmtSec($cv['from']) ?>–<?= SiteHelper::clockAt($this->ai_ivod->開始時間 ?? null, $cv['to']) ?? SiteHelper::fmtSec($cv['to']) ?>，其餘沒有轉錄。</div><?php } ?>
   <?php if ($this->from_ai and $isGZ) { ?><div class="banner ai landing"><span class="lbl">這個連結分享時還是 AI 轉錄稿</span><span>這段現在已換成公報正式紀錄，文字可能不同。請按「播放這個段落」聽原音核對。</span></div><?php } ?>
 </div>
 
