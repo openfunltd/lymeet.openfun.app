@@ -9,6 +9,12 @@ class LYAPI
 {
     protected static $log = [];
 
+    /** 其他 API（例如 CCAPI）的呼叫也記進來，頁尾一起列 */
+    public static function addLog($url, $reason, $delta)
+    {
+        self::$log[] = [$url, $reason, $delta];
+    }
+
     public static function getLogs()
     {
         return self::$log;

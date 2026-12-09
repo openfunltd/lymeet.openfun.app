@@ -30,6 +30,7 @@ class LegislatorHelper
                 'caucus' => trim($l->黨團 ?? ''),
                 'area' => trim($l->選區名稱 ?? ''),
                 'committees' => self::lastCommittees((array)($l->委員會 ?? [])),
+                'sessions' => self::committeesBySession((array)($l->委員會 ?? [])),
                 'left' => ($l->是否離職 ?? '') === '是',
                 'leftDate' => trim($l->離職日期 ?? ''),
                 'leftReason' => trim($l->離職原因 ?? ''),
@@ -39,6 +40,70 @@ class LegislatorHelper
         }
         $cache[$term] = $people;
         return $people;
+    }
+
+    /** 各會期的委員會：會期 => [委員會]（API 的寫法是「第11屆第2會期：教育及文化委員會」） */
+    public static function committeesBySession(array $list)
+    {
+        $out = [];
+        foreach ($list as $c) {
+            if (preg_match('#^第(\d+)屆第(\d+)會期：(.+)$#u', trim($c), $m)) {
+                $out[intval($m[2])][] = $m[3];
+            }
+        }
+        ksort($out);
+        return array_map(fn($l) => array_values(array_unique($l)), $out);
+    }
+
+    /** 這一屆有委員會資料的會期 */
+    public static function sessions($term)
+    {
+        $all = [];
+        foreach (self::listTerm($term) as $p) {
+            $all += array_fill_keys(array_keys($p['sessions']), true);
+        }
+        $all = array_keys($all);
+        sort($all);
+        return $all;
+    }
+
+    /**
+     * 不分區的政黨名單排名（號次）：立法院資料沒有，取自 CCAPI（ly.cc.govapi.tw，中選會資料）。
+     * 帶 LYAPI_TOKEN（同一組 token）；名單一屆內很少變，一天抓一次存在暫存目錄；抓不到回傳空陣列（組內退回照名字排）。
+     * @return [姓名 => 號次]
+     */
+    public static function partyListRanks($term)
+    {
+        $file = sys_get_temp_dir() . "/lymeet-cc-ly-ranks-{$term}.json";
+        if (file_exists($file) and filemtime($file) > time() - 86400) {
+            return json_decode(file_get_contents($file), true) ?: [];
+        }
+        $url = 'https://ly.cc.govapi.tw/api/councilors?' . http_build_query(['屆次' => $term, 'limit' => 300]) . '&output_fields=' . urlencode('姓名') . '&output_fields=' . urlencode('號次') . '&output_fields=' . urlencode('選區別');
+        $curl = curl_init($url);
+        $headers = ['Accept: application/json'];
+        if (getenv('LYAPI_TOKEN')) {
+            $headers[] = 'Authorization: Bearer ' . getenv('LYAPI_TOKEN');   // CCAPI 和 LYAPI 共用 token
+        }
+        curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_HTTPHEADER => $headers,
+            CURLOPT_USERAGENT => 'lymeet.openfun.app (' . ($_SERVER['HTTP_HOST'] ?? 'cli') . ')']);
+        $start = microtime(true);
+        $res = curl_exec($curl);
+        $ok = curl_getinfo($curl, CURLINFO_HTTP_CODE) == 200;
+        curl_close($curl);
+        LYAPI::addLog($url, "第 {$term} 屆不分區名單排名（CCAPI）", sprintf('%.2fs', microtime(true) - $start));
+        $json = $ok ? json_decode($res) : null;
+        if (!$json or !isset($json->councilors)) {
+            @touch($file, time() - 86400 + 600);   // 失敗的話 10 分鐘內不再試
+            return file_exists($file) ? (json_decode(file_get_contents($file), true) ?: []) : [];
+        }
+        $out = [];
+        foreach ($json->councilors as $c) {
+            if (str_starts_with($c->選區別 ?? '', '全國') and !empty($c->號次)) {
+                $out[trim($c->姓名)] = intval($c->號次);
+            }
+        }
+        @file_put_contents($file, json_encode($out, JSON_UNESCAPED_UNICODE));
+        return $out;
     }
 
     /** 委員會取該屆最後一個會期的（API 的寫法是「第11屆第2會期：教育及文化委員會」） */
@@ -101,6 +166,96 @@ class LegislatorHelper
             return $b['active'] <=> $a['active'];
         });
         return $groups;
+    }
+
+    // 縣市順序同 cc.govapi.tw（直轄市在前）；第 8 屆的「桃園縣」排在桃園市的位置
+    const COUNTIES = ['臺北市', '新北市', '臺中市', '臺南市', '高雄市', '桃園市', '宜蘭縣', '新竹縣', '新竹市', '基隆市', '苗栗縣', '彰化縣', '南投縣', '雲林縣', '嘉義市', '嘉義縣', '屏東縣', '臺東縣', '花蓮縣', '澎湖縣', '金門縣', '連江縣'];
+    const STANDING = ['內政委員會', '外交及國防委員會', '經濟委員會', '財政委員會', '教育及文化委員會', '交通委員會', '司法及法制委員會', '社會福利及衛生環境委員會'];
+
+    /** 選區名稱 → [排序鍵, 分組名稱, 組內顯示的選區] */
+    public static function areaKey($area)
+    {
+        $a = str_replace('台', '臺', $area);
+        if (preg_match('#不分區|僑#u', $a)) {
+            return [[3, 0, 0], '全國不分區及僑居國外國民', ''];
+        }
+        if (preg_match('#^(平地|山地)原住民#u', $a, $m)) {
+            return [[2, $m[1] === '平地' ? 0 : 1, 0], $m[1] . '原住民', ''];
+        }
+        $county = mb_substr($a, 0, 3);
+        $rank = array_search($county === '桃園縣' ? '桃園市' : $county, self::COUNTIES);
+        $no = preg_match('#第(\d+)選舉區#u', $a, $m) ? intval($m[1]) : 0;
+        return [[1, $rank === false ? 99 : $rank, $no], $county, $no ? "第 {$no} 選區" : ''];
+    }
+
+    /**
+     * 某屆立委分組（不依發言數量排序）：
+     *   by=area：依縣市（順序同 cc.govapi.tw）、原住民，不分區再依政黨（席次多的在前），組內依名單排名
+     *   by=committee：依指定會期（預設最後一個會期）的常設委員會；資料裡沒有常設委員會的（到職不久就離職）另一組
+     * 組內依選區排；已離職的留在原組、排最後。
+     * @return [['key', 'title', 'sub', 'people' => [...], 'active', 'gone']]
+     */
+    public static function grouped($term, $by = 'area', $session = null)
+    {
+        $people = array_values(self::listTerm($term));
+        $ranks = $by === 'area' ? self::partyListRanks($term) : [];
+        $seats = [];
+        foreach ($people as &$p) {
+            [$p['akey'], $p['county'], $p['district']] = self::areaKey($p['area']);
+            if ($p['akey'][0] === 3) {
+                $p['rank'] = $ranks[$p['name']] ?? null;
+                $p['akey'][2] = $p['rank'] ?? 999;   // 不分區組內依名單排名
+            }
+            if ($session) {
+                $p['committees'] = $p['sessions'][$session] ?? [];
+            }
+            $p['short'] = SiteHelper::partyShort($p['party']);
+            if (!$p['left']) {
+                $seats[$p['short']] = ($seats[$p['short']] ?? 0) + 1;
+            }
+        }
+        unset($p);
+        usort($people, fn($a, $b) => [$a['left'], $a['akey'], $a['name']] <=> [$b['left'], $b['akey'], $b['name']]);
+        $groups = [];
+        $put = function ($key, $title, $sub, $p, $order) use (&$groups) {
+            if (!isset($groups[$key])) {
+                $groups[$key] = ['key' => $key, 'title' => $title, 'sub' => $sub, 'people' => [], 'active' => 0, 'gone' => 0, 'order' => $order];
+            }
+            $groups[$key]['people'][] = $p;
+            $groups[$key][$p['left'] ? 'gone' : 'active'] ++;
+        };
+        foreach ($people as $p) {
+            if ($session and !isset($p['sessions'][$session]) and ($p['left'] or $p['sessions'])) {
+                continue;   // 這個會期還沒到職或已離職
+            }
+            if ($by === 'committee') {
+                $mine = array_values(array_intersect(self::STANDING, $p['committees']));
+                if (!$mine) {
+                    $put('none', '沒有常設委員會資料', '', $p, [1, 0]);
+                }
+                foreach ($mine as $c) {
+                    $put($c, $c, '', $p, [0, array_search($c, self::STANDING)]);
+                }
+            } elseif ($p['akey'][0] === 3) {
+                $put('party-list-' . $p['short'], '不分區・' . $p['short'], '', $p, [3, -($seats[$p['short']] ?? 0), $p['short'] === '無黨籍' ? 1 : 0]);
+            } else {
+                $put($p['county'], $p['county'], '', $p, array_slice($p['akey'], 0, 2));
+            }
+        }
+        uasort($groups, fn($a, $b) => $a['order'] <=> $b['order']);
+        return array_values($groups);
+    }
+
+    /** 這一屆有哪些黨（篩選用），依在任席次多到少，無黨籍最後 */
+    public static function parties($term)
+    {
+        $seats = [];
+        foreach (self::listTerm($term) as $p) {
+            $short = SiteHelper::partyShort($p['party']);
+            $seats[$short] = ($seats[$short] ?? 0) + ($p['left'] ? 0 : 1);
+        }
+        uksort($seats, fn($a, $b) => [$a === '無黨籍', -$seats[$a]] <=> [$b === '無黨籍', -$seats[$b]]);
+        return array_keys($seats);
     }
 
     /** 這一屆每位委員的發言段數（公報發言索引），用來排序；agg 最多回 agg_size 個 */

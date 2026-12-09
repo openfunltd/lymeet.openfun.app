@@ -2,15 +2,28 @@
 
 class LegislatorController extends MiniEngine_Controller
 {
-    /** /legislators?term=11：先選屆別，再依該屆黨籍分組 */
+    /** /legislators?term=11&by=area|committee&session=N：先選屆別，再依選區或委員會分組 */
     public function indexAction()
     {
         $term = intval($_GET['term'] ?? 0);
         if (!in_array($term, LegislatorHelper::TERMS)) {
             $term = MeetHelper::defaultTerm();
         }
+        $by = ($_GET['by'] ?? '') === 'committee' ? 'committee' : 'area';
         $this->view->term = $term;
-        $this->view->groups = LegislatorHelper::byParty($term);
+        $this->view->by = $by;
+        $session = null;
+        if ($by === 'committee') {
+            $sessions = LegislatorHelper::sessions($term);
+            $session = intval($_GET['session'] ?? 0);
+            if (!in_array($session, $sessions)) {
+                $session = end($sessions) ?: null;
+            }
+            $this->view->sessions = $sessions;
+        }
+        $this->view->session = $session;
+        $this->view->groups = LegislatorHelper::grouped($term, $by, $session);
+        $this->view->parties = LegislatorHelper::parties($term);
         $this->view->nav = 'people';
         $this->view->title = '立委';
     }
