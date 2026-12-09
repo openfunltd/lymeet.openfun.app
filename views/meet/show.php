@@ -75,18 +75,8 @@ foreach ($this->pdfs as $p) {
     }
 }
 $pageText = ($pages and $pages['from']) ? ($pages['from'] . '–' . ($pages['to'] ?: $pages['from'])) : '';
-// 整場一頁時每份文件各自的 PDF 與頁碼（段標題的「所在公報文件第 N 頁」、文件分隔列用）
+// 整場一頁（同一場會議的所有公報文件接在一起顯示）
 $wholeMeet = ($isGZ && !empty($g['single']));
-$docPdf = [];
-foreach ($this->pdfs as $p) {
-    if ($p['agenda_id'] and $p['url']) {
-        $docPdf[$p['agenda_id']] = $p['url'];
-    }
-}
-$docPageText = [];
-foreach ($g['doc_pages'] ?? [] as $d => $pg) {
-    $docPageText[$d] = ($pg and $pg['from']) ? ($pg['from'] . '–' . ($pg['to'] ?: $pg['from'])) : '';
-}
 
 // 黨籍（那場會議所屬屆的黨籍）
 $parties = [];
@@ -334,11 +324,6 @@ if ($units) {
                 echo '<span class="muted small mono" title="影片 ' . SiteHelper::fmtSec($it['start']) . '">' . ($it['estimated'] ? '約 ' : '') . (SiteHelper::clockAt($vstart[intval($it['ivod'])] ?? null, $it['start']) ?? SiteHelper::fmtSec($it['start'])) . '</span><button type="button" class="act" data-play="' . intval($it['start']) . '" data-ivod="' . intval($it['ivod']) . '" data-anchor="sec-' . $e($it['anchor']) . '" data-label="' . $e(SectionHelper::show($it)) . '">▶ 播放<span class="dl">這個段落</span></button>';
             } else {
                 echo '<span class="muted small">' . ($hasVid ? '<span class="dl">這個段落還沒有</span><span class="mo">未</span>對到影片時間' : '這場會議沒有對應的影片') . '</span>';
-            }
-            $sPage = $wholeMeet ? ($docPageText[$it['doc']] ?? '') : $pageText;
-            $sPdf = $wholeMeet ? ($docPdf[$it['doc']] ?? null) : $pdf;
-            if ($sPage and $sPdf) {
-                echo '<a class="gzlink" href="' . $e($sPdf) . '" target="_blank" rel="noopener" title="段落沒有自己的頁碼，這是所在公報文件的頁碼範圍"><span class="dl">所在</span>公報<span class="dl">文件 </span>第<span class="dl"> </span>' . $e($sPage) . '<span class="dl"> </span>頁 ↗</a>';
             }
             echo '</div>';
             if ($it['kind'] === 'attachment') {

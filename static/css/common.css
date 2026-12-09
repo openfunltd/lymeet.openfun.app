@@ -271,7 +271,6 @@ body[data-tx="s"]{--tx:.9375rem} body[data-tx="m"]{--tx:1rem} body[data-tx="l"]{
 .secblock.hit .sectitle .sbar{background:var(--brand)}
 .sectitle h3{font-size:1.25rem}
 .sectitle .flag{margin:0}
-.gzlink{font-size:.8rem}
 .speech{display:grid;grid-template-columns:120px minmax(0,38em) auto;gap:4px 14px;padding:12px 6px;scroll-margin-top:150px;border-radius:4px}
 .meetgrid.hasvid .speech{grid-template-columns:1fr;gap:4px}
 .meetgrid.hasvid .speech .who{display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap}
@@ -512,7 +511,7 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
   .chiprow,.filters.kindrow,.filters.frow{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
   .chiprow{display:flex;gap:6px;flex-basis:100%;width:100%}
   .chiprow .chip,.filters.kindrow .chip{flex-shrink:0}
-  .chip,.glchip,button.act,.toc li .tocbtn-item,.linkish.more,.doctabs a,.doctabs button,.tile,.gzlink,.firstvisit,.sectitle .act,.livecta a,.txsize button,.mi-o,.minfobtn,.quote .linkish,.nextstep .linkish,.blinks .linkish,.bills li>.linkish,details>summary,.idxlist .linkish,.entries .linkish,.back .linkish,.rounds .linkish,.more-speech summary,.speech .who>a.linkish{min-height:44px;display:inline-flex;align-items:center}
+  .chip,.glchip,button.act,.toc li .tocbtn-item,.linkish.more,.doctabs a,.doctabs button,.tile,.firstvisit,.sectitle .act,.livecta a,.txsize button,.mi-o,.minfobtn,.quote .linkish,.nextstep .linkish,.blinks .linkish,.bills li>.linkish,details>summary,.idxlist .linkish,.entries .linkish,.back .linkish,.rounds .linkish,.more-speech summary,.speech .who>a.linkish{min-height:44px;display:inline-flex;align-items:center}
   .chip,.glchip{display:inline-flex}
   .txsize button{min-width:44px;justify-content:center}
   .flag,.docs .ft,.mpill small{font-size:12px}
@@ -534,7 +533,7 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
   .sectitle::before{content:"";order:1;flex-basis:100%;height:0}
   .sectitle>*:not(.kind):not(h3){order:2}
   .sectitle .sbar{display:none}
-  .sectitle .act,.sectitle .gzlink{min-height:40px}
+  .sectitle .act{min-height:40px}
   .speech{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"who acts" "tx tx";padding:6px 0!important;gap:0 8px!important}
   .speech .who{grid-area:who;align-self:center}
   .speech .tx{grid-area:tx}
