@@ -35,6 +35,28 @@ foreach ($this->clips as $c) {
     }
     $clipData[] = ['name' => $name, 'start' => $c->開始時間, 'end' => $c->結束時間 ?? null, 'ivod' => $vid['id'] ?? null, 'offset' => $vid ? max(0, strtotime($c->開始時間) - strtotime($vid['start'])) : null, 'offsetEnd' => ($vid and !empty($c->結束時間)) ? max(0, strtotime($c->結束時間) - strtotime($vid['start'])) : null];
 }
+// 質詢片段的開始秒數不會剛好是 AI 段落的開始秒數：對到當下正在講（或緊接在後）的那一段
+if ($ai and $this->ai_ivod) {
+    foreach ($clipData as $i => $c) {
+        if (is_null($c['offset']) or $c['ivod'] !== intval($this->ai_ivod->IVOD_ID)) {
+            continue;
+        }
+        foreach ($ai['blocks'] as $b) {
+            if ($b['name'] === $c['name'] and $b['start'] >= $c['offset'] - 30 and $b['start'] <= $c['offset'] + 90) {
+                $clipData[$i]['anchor'] = $b['anchor'];
+                break;
+            }
+        }
+        if (!isset($clipData[$i]['anchor'])) {
+            foreach ($ai['blocks'] as $b) {
+                if ($b['end'] > $c['offset']) {
+                    $clipData[$i]['anchor'] = $b['anchor'];
+                    break;
+                }
+            }
+        }
+    }
+}
 $hasVid = count($videos) > 0;
 
 // 公報卷期、頁碼
@@ -184,7 +206,7 @@ if ($units) {
     <?php } } ?>
   <?php } elseif ($isAI) { ?>
     <div class="sess">委員的影片段落</div>
-    <?php if ($clipData) { ?><ol><?php foreach ($clipData as $i => $c) { ?><li data-person="<?= $e($c['name']) ?>"><?php if (!is_null($c['offset']) and $c['ivod'] === intval($this->ai_ivod->IVOD_ID)) { ?><a class="tocbtn-item" href="#ai-<?= $c['ivod'] ?>-<?= intval($c['offset']) ?>" data-play="<?= intval($c['offset']) ?>" data-ivod="<?= $c['ivod'] ?>" data-label="<?= $e($c['name']) ?> 委員"><?php } else { ?><span class="tocbtn-item off"><?php } ?><span class="tt"><?= $e(substr(SiteHelper::hms($c['start']), 0, 5)) ?></span><span class="sb"></span><span class="tperson"><?= $e($c['name']) ?> 委員<?= isset($parties[$c['name']]) ? '<span class="tparty">' . $e(SiteHelper::partyShort($parties[$c['name']])) . '</span>' : '' ?></span><?= (!is_null($c['offset']) and $c['ivod'] === intval($this->ai_ivod->IVOD_ID)) ? '</a>' : '</span>' ?></li><?php } ?></ol>
+    <?php if ($clipData) { ?><ol><?php foreach ($clipData as $i => $c) { ?><li data-person="<?= $e($c['name']) ?>"><?php if (!is_null($c['offset']) and $c['ivod'] === intval($this->ai_ivod->IVOD_ID)) { ?><a class="tocbtn-item" href="#<?= $e($c['anchor'] ?? ('ai-' . $c['ivod'] . '-' . intval($c['offset']))) ?>" data-play="<?= intval($c['offset']) ?>" data-ivod="<?= $c['ivod'] ?>" data-label="<?= $e($c['name']) ?> 委員"><?php } else { ?><span class="tocbtn-item off"><?php } ?><span class="tt"><?= $e(substr(SiteHelper::hms($c['start']), 0, 5)) ?></span><span class="sb"></span><span class="tperson"><?= $e($c['name']) ?> 委員<?= isset($parties[$c['name']]) ? '<span class="tparty">' . $e(SiteHelper::partyShort($parties[$c['name']])) . '</span>' : '' ?></span><?= (!is_null($c['offset']) and $c['ivod'] === intval($this->ai_ivod->IVOD_ID)) ? '</a>' : '</span>' ?></li><?php } ?></ol>
     <?php } else { ?><p class="muted small" style="padding:0 10px">這場沒有委員質詢片段。</p><?php } ?>
   <?php } ?>
   </aside>
