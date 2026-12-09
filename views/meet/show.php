@@ -269,14 +269,12 @@ if ($units) {
       <div class="sess"><?php if ($uhref) { ?><a class="linkish" href="<?= $e($uhref) ?>" style="font:inherit;color:inherit"><?= $e($u['label']) ?></a><?php } else { ?><?= $e($u['label']) ?><?php } ?></div>
     <?php } else { ?>
       <div class="sess" id="unit-<?= $u['no'] ?>"><?= $e($u['label']) ?></div><ol>
-      <?php $org = ''; $prevDoc = null; foreach ($u['items'] as $it) {
+      <?php $org = ''; foreach ($u['items'] as $it) {
         if ($it['kind'] === 'group') { $org = SectionHelper::name($it['label']); }
-        $tt = '';
-        if ($isGZ and $it['here'] and $pageText and $it['doc'] !== $prevDoc) { $tt = '頁 ' . $pageText; $prevDoc = $it['doc']; }
         $person = SectionHelper::personOf($it);
         $attr = 'class="' . ($it['here'] ? '' : 'elsewhere') . '" data-org="' . $e($org) . '"' . ($person ? ' data-person="' . $e($person) . '"' : '') . ($it['anchor'] ? ' data-anchor="' . $e($it['anchor']) . '"' : '');
       ?>
-        <li <?= $attr ?>><?php if ($it['href']) { ?><a class="tocbtn-item" href="<?= $e($it['href']) ?>" data-jump="<?= $e($it['anchor']) ?>"><?php } else { ?><span class="tocbtn-item off"><?php } ?><span class="tt"><?= $e($tt) ?></span><span class="sb"></span><?= SectionHelper::tocItem($it, $parties) ?><?= $it['href'] ? '</a>' : '</span>' ?></li>
+        <li <?= $attr ?>><?php if ($it['href']) { ?><a class="tocbtn-item notime" href="<?= $e($it['href']) ?>" data-jump="<?= $e($it['anchor']) ?>"><?php } else { ?><span class="tocbtn-item notime off"><?php } ?><span class="sb"></span><?= SectionHelper::tocItem($it, $parties) ?><?= $it['href'] ? '</a>' : '</span>' ?></li>
       <?php } ?>
       </ol>
     <?php } } ?>

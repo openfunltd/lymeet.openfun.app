@@ -240,6 +240,7 @@ body.vshut .meetgrid.hasvid{grid-template-columns:220px minmax(0,1fr)}
 .toc ol{list-style:none;margin:0;padding:0}
 .toc .sess{font-size:.875rem;font-weight:700;color:var(--brand-ink);letter-spacing:.06em;margin:16px 10px 6px}
 .toc .tocbtn-item{display:grid;grid-template-columns:52px 6px 1fr;gap:10px;align-items:stretch;width:100%;text-align:left;background:none;border:0;padding:7px 10px;border-radius:4px;cursor:pointer;font-size:.9375rem;line-height:1.45;color:var(--body);text-decoration:none}
+.toc .tocbtn-item.notime{grid-template-columns:6px 1fr}
 .toc .tocbtn-item:hover{background:var(--surface);text-decoration:none}
 .toc li.on .tocbtn-item{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:inset 3px 0 0 var(--brand)}
 .toc .tocbtn-item.off{cursor:default;color:var(--muted)}
