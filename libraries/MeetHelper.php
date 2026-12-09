@@ -557,6 +557,30 @@ class MeetHelper
         return (array)($r->speeches ?? []);
     }
 
+    /** 整場會議的公報發言（所有文件，依文件編號、順序）；清掉誤切的附件之後一場大多幾百則，會議頁一次顯示整場 */
+    public static function gazetteMeetSpeeches($meet_id)
+    {
+        $qs = LYAPI::qs([
+            '會議代碼' => $meet_id,
+            'limit' => 10000,
+            'sort' => ['文件編號<', '順序<'],
+            'output_fields' => ['發言編號', '文件編號', '公報編號', '日期', '順序', '區塊種類', '段落', '發言者', '發言者身分', '發言者職稱', '質詢輪次', '質詢輪次委員', '內文', '發言時間', '時間來源', '影片', '公報起始頁', '公報結束頁', '來源網址'],
+        ]);
+        $r = LYAPI::speeches($qs, "會議 {$meet_id} 的公報發言");
+        return (array)($r->speeches ?? []);
+    }
+
+    /** 一則發言（發言編號＝{文件編號}-{順序 4 位}），長附件展開時才抓全文 */
+    public static function gazetteSpeech($speech_id)
+    {
+        if (!preg_match('#^(.+)-(\d{4})$#', $speech_id, $m)) {
+            return null;
+        }
+        $qs = LYAPI::qs(['文件編號' => $m[1], '順序' => intval($m[2]), 'limit' => 1, 'output_fields' => ['發言編號', '內文']]);
+        $r = LYAPI::speeches($qs, "發言 {$speech_id}");
+        return $r->speeches[0] ?? null;
+    }
+
     /** 這場會議的段落（單元 → 段），來自 LYAPI 的 meet_section（James 的切分器）。還沒切分回空陣列 */
     public static function meetSections($meet_id)
     {
@@ -587,9 +611,11 @@ class MeetHelper
      * 把 meet_section 整理成單元 → 段的結構（畫段落目錄、議程時間軸、逐字稿裡的段標題）。
      * 單元依日期與時間排（James 的資料照單元種類排，跨好幾天的會議會倒序；2026-11-22 Claire：段落目錄要對照影片時間）。
      * 同一段跨好幾份文件時只列一次（目前文件裡有的那份優先）。
+     * $doc_id：頁面上有載入的文件編號（一份，或整場的陣列）
      */
     public static function sectionUnits(array $sections, $meet_id, $doc_id, array $times = [])
     {
+        $loaded = (array)$doc_id;
         $units = [];
         foreach ($sections as $s) {
             $no = intval($s->單元序);
@@ -605,7 +631,7 @@ class MeetHelper
                 ];
             }
             $anchor = self::sectionAnchor($s);
-            $here = ($s->文件編號 ?? null) === $doc_id;
+            $here = in_array($s->文件編號 ?? null, $loaded, true);
             $href = null;
             if ($anchor) {
                 $href = $here ? "#{$anchor}" : '/meet/' . rawurlencode($meet_id) . '?doc=' . rawurlencode($s->文件編號) . "#{$anchor}";
@@ -689,18 +715,18 @@ class MeetHelper
         return $times;
     }
 
-    /** 逐字稿裡要插段標題的位置：順序 → 這則發言起頭的單元與段（只看目前文件） */
+    /** 逐字稿裡要插段標題的位置：發言編號 → 這則發言起頭的單元與段（只看頁面上有載入的文件） */
     public static function sectionStarts(array $units, $doc_id)
     {
+        $loaded = (array)$doc_id;
         $starts = [];
         foreach ($units as $u) {
             $single = (count($u['items']) === 1 and $u['items'][0]['label'] === $u['label']);
             foreach ($u['items'] as $it) {
-                if ($it['doc'] !== $doc_id or !$it['anchor']) {
+                if (!in_array($it['doc'], $loaded, true) or !$it['anchor']) {
                     continue;
                 }
-                $seq = intval(substr($it['anchor'], -4));
-                $starts[$seq][] = ['unit' => $u, 'item' => $it, 'show_label' => !$single];
+                $starts[$it['anchor']][] = ['unit' => $u, 'item' => $it, 'show_label' => !$single];
             }
         }
         return $starts;
@@ -715,7 +741,7 @@ class MeetHelper
 
     /**
      * 發言裡有「請議事人員宣讀…」：這句之後同一則的文字，加上後面接著的議事錄／附件，是宣讀的內容，收成一個區塊。
-     * 回傳 [before, rest, title, chars]；沒有宣讀或宣讀內容太短（120 字以下）回 null
+     * 回傳 [before, rest, title, chars, skip]；沒有宣讀或宣讀內容太短（120 字以下）回 null
      */
     public static function readoutSplit(array $blocks, $i, array $starts = [])
     {
@@ -735,7 +761,7 @@ class MeetHelper
         $chars = mb_strlen($rest);
         $first = $rest;
         for ($j = $i + 1; $j < count($blocks); $j ++) {
-            if (!empty($starts[intval($blocks[$j]->順序)]) or !self::isReadoutBlock($blocks[$j])) {
+            if (!empty($starts[$blocks[$j]->發言編號]) or !self::isReadoutBlock($blocks[$j]) or $blocks[$j]->文件編號 !== $blocks[$i]->文件編號) {
                 break;
             }
             $chars += mb_strlen((string)($blocks[$j]->內文 ?? ''));
@@ -750,7 +776,8 @@ class MeetHelper
         if (mb_strlen($title) > 40) {
             $title = mb_substr($title, 0, 40) . '…';
         }
-        return ['before' => $before, 'rest' => $rest, 'title' => $title, 'chars' => $chars];
+        // skip：rest 在原文裡從第幾個字開始（宣讀內容很長時，展開才用 /meet/{id}/speech/{發言編號}?skip= 抓）
+        return ['before' => $before, 'rest' => $rest, 'title' => $title, 'chars' => $chars, 'skip' => mb_strlen($before) + 1];
     }
 
     /** 舊式目錄（沒有切分結果時用）：段落 → 單元，質詢輪次／表決 → 段 */

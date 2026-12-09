@@ -244,6 +244,56 @@
     $$('.secblock[data-anchor]').forEach(function (s) { io.observe(s); });
   }
 
+  /* ---------- 底部議程時間軸：疊在影片播放列上面，捲動時標出目前讀到的單元 ---------- */
+  var atl = $('[data-atl]');
+  if (MEET && atl) {
+    var asegs = $$('.aseg', atl), acur = $('.acur', atl), amarks = [], lastA = -2;
+    asegs.forEach(function (a, i) {
+      (a.dataset.anchors || '').split(' ').forEach(function (k) {
+        var el = k && (document.getElementById('sec-' + k) || document.getElementById(k));
+        if (el) amarks.push({ el: el, i: i });
+      });
+    });
+    amarks.sort(function (a, b) { return a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1; });
+    var atlSize = function () {
+      var vis = getComputedStyle(atl).display !== 'none', bar = $('.bar', barhost);
+      document.body.classList.toggle('has-atl', vis);
+      document.documentElement.style.setProperty('--barh', (bar ? bar.offsetHeight : 0) + 'px');
+      document.documentElement.style.setProperty('--atlh', (vis ? atl.offsetHeight : 0) + 'px');
+    };
+    // 目前單元＝標題已經捲到畫面上方的最後一個段落；單元內進度＝這個單元在頁面上的起點到下一個單元起點之間捲了多少
+    var atlCol = $('.meetgrid > div'), lastP = -1;
+    var atlTick = function () {
+      var LINE = 140, k = -1;
+      for (var i = 0; i < amarks.length; i++) { if (amarks[i].el.getBoundingClientRect().top <= LINE) k = i; else break; }
+      var idx = k >= 0 ? amarks[k].i : -1, p = 0;
+      if (k >= 0) {
+        var s0 = k; while (s0 > 0 && amarks[s0 - 1].i === idx) s0--;
+        var e0 = k + 1; while (e0 < amarks.length && amarks[e0].i === idx) e0++;
+        var top = amarks[s0].el.getBoundingClientRect().top;
+        var end = e0 < amarks.length ? amarks[e0].el.getBoundingClientRect().top : (atlCol ? atlCol.getBoundingClientRect().bottom - window.innerHeight + LINE : top + 1);
+        p = Math.max(0, Math.min(1, (LINE - top) / Math.max(1, end - top)));
+      }
+      p = Math.round(p * 100) / 100;
+      if (idx === lastA && p === lastP) return;
+      lastP = p;
+      asegs.forEach(function (a, j) { a.style.setProperty('--p', j === idx ? p : (j < idx ? 1 : 0)); });
+      if (idx === lastA) { if (idx >= 0) acur.textContent = asegs[idx].dataset.label + '　' + Math.round(p * 100) + '%'; return; }
+      lastA = idx;
+      asegs.forEach(function (a, j) { a.classList.toggle('on', j === idx); if (j === idx) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+      acur.textContent = idx >= 0 ? asegs[idx].dataset.label + '　' + Math.round(p * 100) + '%' : '';
+    };
+    var atlRaf = 0;
+    window.addEventListener('scroll', function () { if (!atlRaf) atlRaf = requestAnimationFrame(function () { atlRaf = 0; atlTick(); }); }, { passive: true });
+    window.addEventListener('resize', atlSize);
+    // 播放列會整個重畫（innerHTML），也會展開收合：換了就重新觀察新的那條
+    var atlRO = 'ResizeObserver' in window ? new ResizeObserver(atlSize) : null;
+    var atlWatch = function () { atlSize(); if (atlRO) { atlRO.disconnect(); var b = $('.bar', barhost); if (b) atlRO.observe(b); } };
+    new MutationObserver(atlWatch).observe(barhost, { childList: true });
+    atlWatch();
+    atlTick();
+  }
+
   /* ---------- 事件 ---------- */
   document.addEventListener('click', function (e) {
     var t = e.target.closest('button,a,[data-close],.snt'); if (!t) { closePop(); return; }
@@ -291,6 +341,26 @@
     if (e.key === 'Escape') { layer.innerHTML = ''; closePop(); document.body.classList.remove('mtoc', 'mnav', 'msearch'); }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('snt')) { e.preventDefault(); e.target.click(); }
   });
+
+  /* 很長的附件、宣讀內容：所在的 details 展開時才抓全文（toggle 不冒泡，用 capture） */
+  document.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (!d.open || !d.querySelectorAll) return;
+    $$('.lazybody[data-src]', d).forEach(function (body) {
+      if (body.closest('details') !== d || body.dataset.loaded) return;
+      body.dataset.loaded = '1';
+      fetch(body.dataset.src).then(function (r) { if (!r.ok) throw r; return r.text(); })
+        .then(function (h) { body.innerHTML = h; body.classList.remove('muted'); })
+        .catch(function () { body.textContent = '載入失敗，請重新整理再試一次。'; delete body.dataset.loaded; });
+    });
+  }, true);
+
+  /* 舊的 ?doc= 連結（整場一頁之後）：沒有指定段落就捲到那份文件 */
+  var jumpDoc = $('.meetgrid[data-jump-doc]');
+  if (jumpDoc && !location.hash) {
+    var jd = document.getElementById(jumpDoc.dataset.jumpDoc);
+    if (jd) setTimeout(function () { jd.scrollIntoView({ block: 'start' }); }, 50);
+  }
 
   /* 從分享連結進來：把那一段捲到畫面上、標亮，影片停在那一段 */
   if (location.hash) {

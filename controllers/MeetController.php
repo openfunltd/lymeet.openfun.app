@@ -2,6 +2,11 @@
 
 class MeetController extends MiniEngine_Controller
 {
+    /** 整場發言數不超過這個就一次顯示所有公報文件 */
+    const SINGLE_PAGE_LIMIT = 3000;
+    /** 附件、議事錄超過這個字數，頁面只放摘要，展開時才抓全文 */
+    const LAZY_CHARS = 5000;
+
     /** /meets：今天、最近 3 天、已排定（未來 7 天）、更早的會議；篩選列在前端做 */
     public function indexAction()
     {
@@ -79,18 +84,28 @@ class MeetController extends MiniEngine_Controller
                 if (!isset($docs[$doc_id])) {
                     $doc_id = array_key_first($docs);
                 }
-                $blocks = MeetHelper::gazetteSpeeches($id, $doc_id);
+                // 整場不超過門檻就一次顯示所有文件（?doc= 變成捲到那份）；超過的（還沒重匯清掉誤切附件的舊資料）照舊一次一份
+                $single = array_sum($docs) <= self::SINGLE_PAGE_LIMIT;
+                $blocks = $single ? MeetHelper::gazetteMeetSpeeches($id) : MeetHelper::gazetteSpeeches($id, $doc_id);
+                $loaded = $single ? array_keys($docs) : [$doc_id];
                 $times = MeetHelper::speechTimes($blocks);
-                $units = $sections ? MeetHelper::sectionUnits($sections, $id, $doc_id, $times) : MeetHelper::legacyUnits($blocks, $times);
+                $units = $sections ? MeetHelper::sectionUnits($sections, $id, $loaded, $times) : MeetHelper::legacyUnits($blocks, $times);
+                $by_doc = [];
+                foreach ($blocks as $b) {
+                    $by_doc[$b->文件編號][] = $b;
+                }
                 $gazette = [
                     'doc_id' => $doc_id,
                     'docs' => $docs,
+                    'single' => $single,
+                    'jump_doc' => ($single and isset($_GET['doc'])) ? $doc_id : null,
                     'blocks' => $blocks,
                     'times' => $times,
                     'units' => $units,
-                    'starts' => MeetHelper::sectionStarts($units, $doc_id),
+                    'starts' => MeetHelper::sectionStarts($units, $loaded),
                     'segmented' => count($sections) > 0,
-                    'pages' => self::docPages($blocks),
+                    'pages' => self::docPages($by_doc[$doc_id] ?? $blocks),
+                    'doc_pages' => array_map([self::class, 'docPages'], $by_doc),
                 ];
             } else {
                 // 公報發言紀錄有了但索引還沒匯入（cron 每 3 小時）：退回 AI 轉錄稿
@@ -135,6 +150,23 @@ class MeetController extends MiniEngine_Controller
         $this->view->nav = 'meets';
         $this->view->title = $meet->title;
         $this->view->description = mb_substr($meet->subject ?: $meet->title, 0, 150);
+    }
+
+    /** /meet/{會議代碼}/speech/{發言編號}[?skip=N]：長附件、長宣讀內容展開時抓全文（HTML 片段） */
+    public function speechAction($id, $speech_id)
+    {
+        $b = MeetHelper::gazetteSpeech($speech_id);
+        if (!$b or strpos($speech_id, '-') === false) {
+            http_response_code(404);
+            return $this->noview();
+        }
+        header('Content-Type: text/html; charset=utf-8');
+        header('Cache-Control: public, max-age=3600');
+        // ?skip=N：只要第 N 個字之後（宣讀收合區塊裡「請宣讀…」那行之後的內容）
+        $text = (string)($b->內文 ?? '');
+        $skip = max(0, intval($_GET['skip'] ?? 0));
+        echo nl2br(htmlspecialchars(trim($skip ? mb_substr($text, $skip) : $text), ENT_QUOTES));
+        return $this->noview();
     }
 
     /** 這份文件的公報頁碼範圍（取自發言的公報起始頁／結束頁） */

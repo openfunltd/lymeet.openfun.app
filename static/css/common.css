@@ -207,12 +207,26 @@ details.bills ul{margin:8px 0 0;padding-left:18px;font-size:.9rem;display:flex;f
 .livecta .dot{width:8px;height:8px;border-radius:50%;background:var(--live)}
 .extlinks{display:flex;gap:8px;flex-wrap:wrap}
 .doc-nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.atl{border-top:2px solid var(--ink);padding-top:6px;margin:4px 0 8px}
-.atl .ax{display:flex;justify-content:space-between;font-family:var(--num);font-size:.75rem;color:var(--muted)}
-.atl .bars{position:relative;display:flex;gap:2px;margin-top:6px;min-height:34px}
-.atl .bar{display:block;flex:1 1 0;min-width:0;background:var(--fill);border-left:3px solid var(--ink);padding:4px 6px;font-size:.75rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;cursor:pointer;color:var(--ink);text-decoration:none}
-.atl .bar:hover{background:var(--link-bg);text-decoration:none}
-.atl .cap{font-size:.75rem;color:var(--muted);margin-top:4px}
+.docsep{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;margin:28px 0 12px;padding:8px 0 6px;border-top:2px solid var(--ink);font-size:.8125rem;scroll-margin-top:80px}
+.docsep .dn{font-weight:700}
+.docsep:first-child{margin-top:0}
+.atl{position:fixed;left:0;right:0;bottom:var(--barh,0px);z-index:11;background:var(--surface);border-top:1px solid var(--line-strong);box-shadow:0 -4px 16px rgba(20,16,46,.06);padding:6px 0 8px}
+.atl .ahead{display:flex;gap:10px;align-items:baseline;font-size:.75rem;color:var(--muted);margin-bottom:4px;min-width:0}
+.atl .ak{font-weight:700;color:var(--ink)}
+.atl .acur{flex:1 1 auto;min-width:0;color:var(--ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.atl .ax{font-family:var(--num);white-space:nowrap}
+.atl .bars{display:flex;gap:0;min-height:26px}
+.atl .aseg{position:relative;display:block;flex:1 1 0;min-width:8px;background:var(--fill);border-left:2px solid var(--surface);font-size:.75rem;line-height:26px;overflow:hidden;color:var(--muted);text-decoration:none}
+.atl .aseg:first-child{border-left:0}
+.atl .aseg .lb{display:block;padding:0 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.atl .aseg .fill{position:absolute;inset:0;background:var(--ink);color:var(--surface);clip-path:inset(0 calc(100% - var(--p,0) * 100%) 0 0);transition:clip-path .12s linear}
+.atl .aseg:hover{background:var(--link-bg);color:var(--ink);text-decoration:none}
+.atl .aseg.on{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--ink)}
+.atl .aseg.on .fill{font-weight:700}
+body.has-atl main,body.has-atl.has-bar main{padding-bottom:calc(var(--barh,0px) + 80px)}
+body.has-atl footer.site,body.has-atl.has-bar footer.site{padding-bottom:calc(var(--barh,0px) + 70px)}
+body.has-atl.vshut .vcol{bottom:calc(var(--barh,0px) + var(--atlh,60px) + 16px)}
+body.has-atl .toc{max-height:calc(100vh - 290px)}
 .meetgrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
 .meetgrid.hasvid{grid-template-columns:220px minmax(0,1fr) 380px;gap:28px}
 body.vshut .meetgrid.hasvid{grid-template-columns:220px minmax(0,1fr)}
@@ -422,6 +436,7 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
   .vdock.min video{display:none}
   #vctl{display:none}
   body.vshut .vcol{right:16px}
+  body.has-atl .vcol,body.has-atl.vshut .vcol{bottom:calc(var(--barh,0px) + var(--atlh,60px) + 12px)}
 }
 @media (max-width:860px){
   .entries{grid-template-columns:1fr}
@@ -491,16 +506,15 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
   .chiprow,.filters.kindrow,.filters.frow{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
   .chiprow{display:flex;gap:6px;flex-basis:100%;width:100%}
   .chiprow .chip,.filters.kindrow .chip{flex-shrink:0}
-  .chip,.glchip,button.act,.toc li .tocbtn-item,.linkish.more,.doctabs a,.doctabs button,.tile,.atl .bar,.gzlink,.firstvisit,.sectitle .act,.livecta a,.txsize button,.mi-o,.minfobtn,.quote .linkish,.nextstep .linkish,.blinks .linkish,.bills li>.linkish,details>summary,.idxlist .linkish,.entries .linkish,.back .linkish,.rounds .linkish,.more-speech summary,.speech .who>a.linkish{min-height:44px;display:inline-flex;align-items:center}
+  .chip,.glchip,button.act,.toc li .tocbtn-item,.linkish.more,.doctabs a,.doctabs button,.tile,.gzlink,.firstvisit,.sectitle .act,.livecta a,.txsize button,.mi-o,.minfobtn,.quote .linkish,.nextstep .linkish,.blinks .linkish,.bills li>.linkish,details>summary,.idxlist .linkish,.entries .linkish,.back .linkish,.rounds .linkish,.more-speech summary,.speech .who>a.linkish{min-height:44px;display:inline-flex;align-items:center}
   .chip,.glchip{display:inline-flex}
   .txsize button{min-width:44px;justify-content:center}
   .flag,.docs .ft,.mpill small{font-size:12px}
   .minfobtn{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;width:100%;font:inherit;font-size:14px;background:transparent;border:1px solid var(--line-strong);border-radius:8px;padding:0 12px;color:inherit;cursor:pointer;text-align:left}
   .minfobtn .mi-o,.minfobtn .mi-c{white-space:nowrap;flex-shrink:0}
-  .meethead .bigline,.meethead .ctx,.meethead .banner.gz,.atl{display:none}
+  .meethead .bigline,.meethead .ctx,.meethead .banner.gz,.atl{display:none!important}
   body.minfo .meethead .bigline,body.minfo .meethead .banner.gz{display:flex}
   body.minfo .meethead .ctx{display:flex}
-  body.minfo .atl{display:block}
   body.minfo .minfobtn .mi-o{display:none}
   .minfobtn .mi-c{display:none}
   body.minfo .minfobtn .mi-c{display:inline}

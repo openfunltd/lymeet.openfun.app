@@ -75,6 +75,18 @@ foreach ($this->pdfs as $p) {
     }
 }
 $pageText = ($pages and $pages['from']) ? ($pages['from'] . '–' . ($pages['to'] ?: $pages['from'])) : '';
+// 整場一頁時每份文件各自的 PDF 與頁碼（段標題的「所在公報文件第 N 頁」、文件分隔列用）
+$wholeMeet = ($isGZ && !empty($g['single']));
+$docPdf = [];
+foreach ($this->pdfs as $p) {
+    if ($p['agenda_id'] and $p['url']) {
+        $docPdf[$p['agenda_id']] = $p['url'];
+    }
+}
+$docPageText = [];
+foreach ($g['doc_pages'] ?? [] as $d => $pg) {
+    $docPageText[$d] = ($pg and $pg['from']) ? ($pg['from'] . '–' . ($pg['to'] ?: $pg['from'])) : '';
+}
 
 // 黨籍（那場會議所屬屆的黨籍）
 $parties = [];
@@ -94,14 +106,14 @@ if ($isGZ and in_array($m->type, ['委員會', '公聽會']) and $g['doc_id']) {
     $lyzer = 'https://lyzer.tw/gazettes/' . rawurlencode($g['doc_id']) . '/';
 }
 $bills = $this->bills;
-$minfo = array_filter([$m->subject ? '事由' : '', $bills ? '議案' : '', $m->docs ? '文件' : '', ($isGZ and ($gzVol or $pdf)) ? '公報' : '', $hasText ? '時間軸' : '']);
+$minfo = array_filter([$m->subject ? '事由' : '', $bills ? '議案' : '', $m->docs ? '文件' : '', ($isGZ and ($gzVol or $pdf)) ? '公報' : '']);
 ?>
 <?= $this->partial('common/header') ?>
 <div class="stack">
 <div class="meethead mband <?= $isAI ? 'ai' : 'gz' ?>">
   <div class="row"><?= SiteHelper::statusTag($m) ?><?= SiteHelper::kind($m) ?></div>
   <h1><?= $e($m->title) ?></h1>
-  <?php if ($isGZ and $gzVol) { ?><div class="bigline"><span class="small">公報</span><span class="bignum"><?= $e($gzVol) ?></span><?php if ($pageText) { ?><span class="small muted">這份文件第 <?= $e($pageText) ?> 頁</span><?php } ?></div>
+  <?php if ($isGZ and $gzVol) { ?><div class="bigline"><span class="small">公報</span><span class="bignum"><?= $e($gzVol) ?></span><?php if ($wholeMeet and count($g['docs']) > 1) { ?><span class="small muted">共 <?= count($g['docs']) ?> 份文件</span><?php } elseif ($pageText) { ?><span class="small muted">這份文件第 <?= $e($pageText) ?> 頁</span><?php } ?></div>
   <?php } elseif ($isAI) { ?><div class="bigline"><span class="bignum"><?= $e(SiteHelper::hms($this->ai_ivod->開始時間 ?? '')) ?></span><span>點逐字稿裡任何一句，就從那句開始播放</span></div><?php } ?>
   <div class="meta"><span><?= count($m->dates) > 1 ? '分 ' . count($m->dates) . ' 天開：' : '' ?><?= $e(implode('、', array_map([SiteHelper::class, 'fmtFull'], $m->dates))) ?></span><?php if ($m->chair) { ?><span>主席：<a class="linkish" href="<?= isset($parties[$m->chair]) ? '/legislator/' . rawurlencode($m->chair) : '/search?q=' . rawurlencode($m->chair) ?>"><?= $e($m->chair) ?></a></span><?php } ?></div>
   <button type="button" class="minfobtn" data-act="minfo" aria-expanded="false"><span>會議資訊：<?= $e(implode('、', $minfo)) ?></span><span class="mi-o">展開 ▾</span><span class="mi-c">收起 ▴</span></button>
@@ -143,42 +155,98 @@ $minfo = array_filter([$m->subject ? '事由' : '', $bills ? '議案' : '', $m->
 <?php
 // ===== 有逐字稿：段落目錄、議程時間軸、逐字稿、影片 =====
 $units = $isGZ ? $g['units'] : [];
-$timed = false;
 if ($units) {
-    // 議程時間軸：依單元，有起訖時間照比例，沒有就平均並標「約」
+    // 議程時間軸：每個單元的寬度照實際時間（影片開始時間＋段落秒數換成時刻）。
+    // 單元長度＝到下一個單元開始；跨天或最後一個單元算到自己最後一段＋影片結束；沒有時間的單元給一小格
+    $vend = [];
+    foreach ($videos as $v) {
+        $vend[$v['id']] = $v['end'] ? strtotime($v['end']) : ($v['start'] ? strtotime($v['start']) + $v['duration'] : null);
+    }
+    // 每段發言的時間（比單元項目的時間細）依所在單元收集；單元項目自己的時間當備用
+    $uclock = [];
+    $addClock = function ($no, $start, $ivod) use (&$uclock, $vstart) {
+        if (is_null($start) or empty($vstart[intval($ivod)])) {
+            return;
+        }
+        $c = strtotime($vstart[intval($ivod)]) + $start;
+        $uclock[$no][] = [$c, intval($ivod)];
+    };
+    $curNo = null;
+    foreach ($g['blocks'] as $b) {
+        foreach ($g['starts'][$b->發言編號] ?? [] as $stt) {
+            $curNo = $stt['unit']['no'];
+        }
+        $t = $g['times'][$b->發言編號] ?? null;
+        if (!is_null($curNo) and $t) {
+            $addClock($curNo, $t['start'], $t['ivod']);
+        }
+    }
+    // 單元長度＝它各段發言時刻相鄰間隔的加總（單一間隔最多算 30 分鐘，跨夜、休會的空檔不算），再加到下一個單元開始的那一小段
+    $CAP = 1800;
     $atl = [];
     foreach ($units as $u) {
-        $t0 = null;
-        $t1 = null;
-        $ivods = [];
-        foreach ($u['items'] as $it) {
-            if (!is_null($it['start'])) {
-                $t0 = is_null($t0) ? $it['start'] : min($t0, $it['start']);
-                $t1 = is_null($t1) ? $it['start'] : max($t1, $it['start']);
-                $ivods[$it['ivod']] = true;
+        if (empty($uclock[$u['no']])) {
+            foreach ($u['items'] as $it) {
+                $addClock($u['no'], $it['start'], $it['ivod']);
             }
         }
-        $atl[] = ['u' => $u, 't0' => $t0, 't1' => $t1, 'ivods' => array_keys($ivods)];
+        $cs = array_column($uclock[$u['no']] ?? [], 0);
+        sort($cs);
+        $atl[] = ['u' => $u, 'cs' => $cs, 't0' => $cs[0] ?? null, 't1' => $cs ? end($cs) : null, 'end' => null, 'dur' => null];
     }
-    // 有起訖時間才照比例：每個單元都有時間、而且都在同一支影片裡（跨天的會議每天一支影片，秒數不能比）
-    $all_ivods = array_unique(array_merge(...array_map(fn($x) => $x['ivods'], $atl)));
-    $timed = count($atl) > 1 and count(array_filter($atl, fn($x) => !is_null($x['t0']))) === count($atl) and count($all_ivods) === 1;
-    if ($timed) {
-        $sorted = array_map(fn($x) => $x['t0'], $atl);
-        $copy = $sorted; sort($copy);
-        $timed = ($sorted === $copy);
+    foreach ($atl as $i => $x) {
+        if (!$x['cs']) {
+            continue;
+        }
+        $d = 0;
+        for ($k = 1; $k < count($x['cs']); $k ++) {
+            $d += min($CAP, $x['cs'][$k] - $x['cs'][$k - 1]);
+        }
+        $next = null;
+        for ($j = $i + 1; $j < count($atl); $j ++) {
+            if (!is_null($atl[$j]['t0'])) { $next = $atl[$j]['t0']; break; }
+        }
+        $tail = ($next and $next > $x['t1']) ? min($CAP, $next - $x['t1']) : 300;
+        $atl[$i]['end'] = $x['t1'] + $tail;
+        $atl[$i]['dur'] = max(60, $d + $tail);
     }
+    // 排在最前面、沒有時間的單元（報告事項、機關報告常對不到影片）：從影片開始到第一個有時間的單元，平分
+    $known = array_keys(array_filter($atl, fn($x) => !is_null($x['t0'])));
+    if ($known and $known[0] > 0) {
+        $f = $known[0];
+        $vs = null;
+        foreach ($uclock[$atl[$f]['u']['no']] ?? [] as [$c, $ivod]) {
+            if ($c === $atl[$f]['t0']) { $vs = $vstart[$ivod] ?? null; break; }
+        }
+        $gap = $vs ? $atl[$f]['t0'] - strtotime($vs) : 0;
+        if ($gap > 0 and $gap <= 3 * 3600) {
+            for ($i = 0; $i < $f; $i ++) {
+                $atl[$i]['t0'] = intval(strtotime($vs) + $gap / $f * $i);
+                $atl[$i]['end'] = intval(strtotime($vs) + $gap / $f * ($i + 1));
+                $atl[$i]['dur'] = max(60, $gap / $f);
+            }
+        }
+    }
+    $durs = array_filter(array_column($atl, 'dur'));
+    $small = $durs ? max(60, array_sum($durs) * 0.03) : 1;
+    $tsAll = array_filter(array_column($atl, 't0'));
+    $endAll = array_filter(array_column($atl, 'end'));
+    $multiDay = ($tsAll and $endAll and date('Ymd', min($tsAll)) !== date('Ymd', max($endAll)));
+    $clk = fn($t) => date($multiDay ? 'n/j H:i' : 'H:i', $t);
+    $atlRange = ($tsAll and $endAll) ? $clk(min($tsAll)) . '–' . $clk(max($endAll)) : '';
 }
 ?>
 <?php if ($units) { ?>
-<div class="atl" aria-label="議程時間軸"><div class="ax"><span><?= $timed ? SiteHelper::fmtSec($atl[0]['t0']) : '開始' ?></span><span><?= $timed ? SiteHelper::fmtSec(end($atl)['t1']) : '結束' ?></span></div><div class="bars">
-<?php foreach ($atl as $i => $x) { $u = $x['u']; $w = $timed ? max(1, ($i + 1 < count($atl) ? $atl[$i + 1]['t0'] : $x['t1'] + 60) - $x['t0']) : 1; $first = null; foreach ($u['items'] as $it) { if ($it['href']) { $first = $it['href']; break; } } ?>
-  <a class="bar" style="flex:<?= $w ?> 1 0" href="<?= $e($first ?: '#unit-' . $u['no']) ?>" title="<?= $e($u['label']) ?>"><?= $e($u['label']) ?></a>
+<div class="atl" aria-label="議程時間軸" data-atl><div class="wrap gutter">
+<div class="ahead"><span class="ak">議程</span><span class="acur" aria-live="polite"></span><?php if ($atlRange) { ?><span class="ax"><?= $e($atlRange) ?></span><?php } ?></div>
+<div class="bars">
+<?php foreach ($atl as $i => $x) { $u = $x['u']; $w = $x['dur'] ?? $small; $first = null; $anchors = []; foreach ($u['items'] as $it) { if ($it['href'] and !$first) { $first = $it['href']; } if ($it['here'] and $it['anchor']) { $anchors[] = $it['anchor']; } } ?>
+  <a class="aseg" style="flex:<?= round($w) ?> 1 0" href="<?= $e($first ?: '#unit-' . $u['no']) ?>" title="<?= $e($u['label'] . (($x['t0'] and $x['end']) ? '（' . $clk($x['t0']) . '–' . $clk($x['end']) . '）' : '')) ?>" data-label="<?= $e($u['label']) ?>" data-anchors="<?= $e(implode(' ', $anchors)) ?>"><span class="lb"><?= $e($u['label']) ?></span><span class="fill" aria-hidden="true"><span class="lb"><?= $e($u['label']) ?></span></span></a>
 <?php } ?>
-</div><?= $timed ? '' : '<p class="cap">部分單元沒有起訖時間，寬度依順序平均分配（約）。</p>' ?></div>
+</div></div></div>
 <?php } ?>
 
-<div class="meetgrid <?= $hasVid ? 'hasvid' : '' ?>">
+<div class="meetgrid <?= $hasVid ? 'hasvid' : '' ?>"<?= ($isGZ and !empty($g['jump_doc'])) ? ' data-jump-doc="doc-' . $e($g['jump_doc']) . '"' : '' ?>>
   <button type="button" class="tocbtn" data-act="mtoc">段落目錄 ☰</button>
   <aside class="toc" aria-label="段落目錄"><div class="tochead"><h3>段落目錄</h3><button type="button" class="linkish tocx" data-act="mtoc">關閉 ✕</button></div>
   <?php if ($isGZ and $units) { ?>
@@ -215,7 +283,11 @@ if ($units) {
     <div class="txsize" role="group" aria-label="逐字稿字級"><span>逐字稿字級</span><button type="button" data-txs="s" aria-pressed="false">小</button><button type="button" data-txs="m" aria-pressed="true">中</button><button type="button" data-txs="l" aria-pressed="false">大</button></div>
 
     <?php if ($isGZ) { ?>
-    <?php if (count($g['docs']) > 1) { ?>
+    <?php if ($wholeMeet and count($g['docs']) > 1) { ?>
+    <nav class="doc-nav"><span class="muted small">這場會議的公報分 <?= count($g['docs']) ?> 份文件：</span>
+      <?php $i = 0; foreach ($g['docs'] as $doc_id => $n) { $i ++; ?><a class="chip btn" href="#doc-<?= $e($doc_id) ?>" title="<?= $e($doc_id) ?>（<?= intval($n) ?> 則）"><?= $i ?></a><?php } ?>
+    </nav>
+    <?php } elseif (count($g['docs']) > 1) { ?>
     <nav class="doc-nav"><span class="muted small">這場會議的公報分 <?= count($g['docs']) ?> 份文件，目前看第 <?= array_search($g['doc_id'], array_keys($g['docs'])) + 1 ?> 份：</span>
       <?php $i = 0; foreach ($g['docs'] as $doc_id => $n) { $i ++; ?><a class="chip btn <?= $doc_id === $g['doc_id'] ? 'on' : '' ?>" aria-pressed="<?= $doc_id === $g['doc_id'] ? 'true' : 'false' ?>" href="/meet/<?= rawurlencode($m->id) ?>?doc=<?= rawurlencode($doc_id) ?>" title="<?= $e($doc_id) ?>（<?= intval($n) ?> 則）"><?= $i ?></a><?php } ?>
     </nav>
@@ -227,13 +299,27 @@ if ($units) {
     $secIndex = 0;
     $readOpen = false; // 宣讀內容（議事錄、協商結論、宣讀的提案…）收合區塊
     $gblocks = array_values($g['blocks']);
+    $docNos = array_flip(array_keys($g['docs']));
+    $prevDoc = null;
     foreach ($gblocks as $bi => $b) {
-        $seq = intval($b->順序);
-        if ($readOpen and (!empty($g['starts'][$seq]) or !MeetHelper::isReadoutBlock($b))) {
+        $sid = $b->發言編號;
+        $docChange = ($wholeMeet and count($g['docs']) > 1 and $b->文件編號 !== $prevDoc);
+        if ($readOpen and ($docChange or !empty($g['starts'][$sid]) or !MeetHelper::isReadoutBlock($b))) {
             echo '</div></details>';
             $readOpen = false;
         }
-        foreach ($g['starts'][$seq] ?? [] as $stt) {
+        if ($docChange) {
+            // 文件分隔列：第幾份、日期、所在公報頁碼與 PDF
+            $d = $b->文件編號;
+            $prevDoc = $d;
+            $prev_speaker = null;
+            echo '<div class="docsep" id="doc-' . $e($d) . '"><span class="dn">公報文件 ' . ($docNos[$d] + 1) . '／' . count($g['docs']) . '</span>'
+                . (!empty($b->日期) ? '<span class="muted">' . $e(SiteHelper::fmtFull(substr($b->日期, 0, 10))) . '</span>' : '')
+                . (($docPageText[$d] ?? '') ? '<span class="muted">第 ' . $e($docPageText[$d]) . ' 頁</span>' : '')
+                . (isset($docPdf[$d]) ? '<a class="linkish" href="' . $e($docPdf[$d]) . '" target="_blank" rel="noopener">PDF ↗</a>' : '')
+                . '</div>';
+        }
+        foreach ($g['starts'][$sid] ?? [] as $stt) {
             $u = $stt['unit']; $it = $stt['item'];
             if ($open) { echo '</div>'; }
             $open = true;
@@ -249,8 +335,10 @@ if ($units) {
             } else {
                 echo '<span class="muted small">' . ($hasVid ? '<span class="dl">這個段落還沒有</span><span class="mo">未</span>對到影片時間' : '這場會議沒有對應的影片') . '</span>';
             }
-            if ($pageText and $pdf) {
-                echo '<a class="gzlink" href="' . $e($pdf) . '" target="_blank" rel="noopener" title="段落沒有自己的頁碼，這是所在公報文件的頁碼範圍"><span class="dl">所在</span>公報<span class="dl">文件 </span>第<span class="dl"> </span>' . $e($pageText) . '<span class="dl"> </span>頁 ↗</a>';
+            $sPage = $wholeMeet ? ($docPageText[$it['doc']] ?? '') : $pageText;
+            $sPdf = $wholeMeet ? ($docPdf[$it['doc']] ?? null) : $pdf;
+            if ($sPage and $sPdf) {
+                echo '<a class="gzlink" href="' . $e($sPdf) . '" target="_blank" rel="noopener" title="段落沒有自己的頁碼，這是所在公報文件的頁碼範圍"><span class="dl">所在</span>公報<span class="dl">文件 </span>第<span class="dl"> </span>' . $e($sPage) . '<span class="dl"> </span>頁 ↗</a>';
             }
             echo '</div>';
             if ($it['kind'] === 'attachment') {
@@ -273,16 +361,21 @@ if ($units) {
             $text = $read['before'];
         }
         $textLong = (!$readOpen and in_array($kind, ['附件', '議事錄']) and mb_strlen($text) > 600);
+        // 很長的附件（預算決議全文動輒幾十萬字）不論在不在宣讀收合區塊裡，都只放摘要，展開才抓
+        $lazy = (!$read and $isRec and mb_strlen($text) > MeetController::LAZY_CHARS);
+        $lazyUrl = '/meet/' . rawurlencode($m->id) . '/speech/' . rawurlencode($b->發言編號);
         ?>
         <div class="<?= $cls ?>" id="<?= $e($b->發言編號) ?>" data-key="<?= $e($b->發言編號) ?>" data-who="<?= $e($isRec ? '會議紀錄' : ($isChair ? '主席' : $speaker . ($title ? ' ' . $title : ''))) ?>" <?= $t ? 'data-t="' . intval($t['start']) . '" data-ivod="' . intval($t['ivod']) . '" data-est="' . ($t['estimated'] ? '1' : '0') . '"' : '' ?>>
           <div class="who"><?php if (!$isRec and isset($photos[$speaker]) and ($role === '委員' or $isChair)) { echo SiteHelper::avatar($photos[$speaker]); } ?><?php if ($isRec) { ?><?= Glossary::term('紀錄文字', 'rec') ?><?= $kind === '附件' ? '<span class="role">附件' . ($speaker ? '：' . $e($speaker) : '') . '</span>' : '' ?><?php } elseif ($isChair) { ?><span class="chairname">主席</span><?php } elseif ($role === '委員') { ?><a class="linkish" href="/legislator/<?= rawurlencode($speaker) ?>"><?= $e($speaker) ?> 委員</a><span class="role">立委<?= isset($parties[$speaker]) ? '・' . $e(SiteHelper::partyShort($parties[$speaker])) : '' ?></span><?php } else { ?><span><?= $e($speaker) ?><?= $title ? ' ' . $e($title) : '' ?></span><?php if ($title) { ?><span class="role"><?= $e($role ?: '官員') ?></span><?php } ?><?php } ?><?php if ($t) { $clk = SiteHelper::clockAt($vstart[intval($t['ivod'])] ?? null, $t['start']); ?><div class="btime mono" title="影片 <?= SiteHelper::fmtSec($t['start']) ?>"><?= $t['estimated'] ? '約 ' : '' ?><?= $clk ?? SiteHelper::fmtSec($t['start']) ?></div><?php } ?></div>
-          <?php if ($textLong) { ?><details class="tx long"><summary><?= $e(mb_substr(preg_replace('#\s+#u', ' ', $text), 0, 120)) ?>…<span class="muted">（<?= mb_strlen($text) ?> 字，展開）</span></summary><?= nl2br($e($text)) ?></details>
+          <?php if ($lazy) { ?><details class="tx long"><summary><?= $e(mb_substr(preg_replace('#\s+#u', ' ', $text), 0, 120)) ?>…<span class="muted">（<?= mb_strlen($text) ?> 字，展開）</span></summary><div class="lazybody muted" data-src="<?= $e($lazyUrl) ?>">載入中…</div></details>
+          <?php } elseif ($textLong) { ?><details class="tx long"><summary><?= $e(mb_substr(preg_replace('#\s+#u', ' ', $text), 0, 120)) ?>…<span class="muted">（<?= mb_strlen($text) ?> 字，展開）</span></summary><?= nl2br($e($text)) ?></details>
           <?php } else { ?><div class="tx"><?= nl2br($e($text)) ?></div><?php } ?>
           <div class="acts"><?php if (!$isRec) { ?><button type="button" class="act primary" data-quote="<?= $e($b->發言編號) ?>">引用這段</button><?php } ?></div>
         </div>
         <?php if ($read) { $readOpen = true; $prev_speaker = null; ?>
         <details class="readout"><summary><span class="rk">宣讀內容</span><span class="rt"><?= $e($read['title']) ?></span><span class="muted small">（<?= intval($read['chars']) ?> 字，展開）</span></summary><div class="readbody">
-        <?php if ($read['rest'] !== '') { ?><div class="speech rec"><div class="who"><?= Glossary::term('紀錄文字', 'rec') ?></div><div class="tx"><?= nl2br($e($read['rest'])) ?></div><div class="acts"></div></div><?php } ?>
+        <?php if ($read['rest'] !== '' and mb_strlen($read['rest']) > MeetController::LAZY_CHARS) { ?><div class="speech rec"><div class="who"><?= Glossary::term('紀錄文字', 'rec') ?></div><div class="tx lazybody muted" data-src="<?= $e($lazyUrl . '?skip=' . intval($read['skip'])) ?>">載入中…（<?= mb_strlen($read['rest']) ?> 字）</div><div class="acts"></div></div>
+        <?php } elseif ($read['rest'] !== '') { ?><div class="speech rec"><div class="who"><?= Glossary::term('紀錄文字', 'rec') ?></div><div class="tx"><?= nl2br($e($read['rest'])) ?></div><div class="acts"></div></div><?php } ?>
         <?php } ?>
     <?php } ?>
     <?php if ($readOpen) { echo '</div></details>'; } ?>
