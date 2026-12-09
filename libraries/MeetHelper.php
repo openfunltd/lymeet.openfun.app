@@ -708,7 +708,7 @@ class MeetHelper
             $times[$b->發言編號] = [
                 'start' => intval($b->影片->秒數 ?? 0),
                 'ivod' => intval($b->影片->IVOD_ID),
-                'estimated' => ($b->時間來源 ?? '') !== 'clip',
+                'estimated' => !in_array($b->時間來源 ?? '', ['clip', 'ai-transcript']),   // Clip 起點、AI 逐字稿對到的是實際時間
                 'iso' => $b->發言時間 ?? null,
             ];
         }
