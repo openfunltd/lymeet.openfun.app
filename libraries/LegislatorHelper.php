@@ -310,11 +310,11 @@ class LegislatorHelper
      * 發言（公報發言索引），可加關鍵字與日期區間，依會議分組。
      * @return object { total, page, total_page, groups }
      */
-    public static function speeches($name, $q = '', $page = 1, $from = null, $to = null)
+    public static function speeches($name, $q = '', $page = 1, $from = null, $to = null, $role = '委員')
     {
         $qs = LYAPI::qs([
             '發言者' => $name,
-            '發言者身分' => '委員',
+            '發言者身分' => $role,   // 委員：以委員身分發言；主席：擔任主席（公報記的主席發言者）
             '區塊種類' => '發言',
             '日期:' => $from ? "{$from}," . ($to ?: SiteHelper::today()) : null,
             'q' => $q !== '' ? '"' . trim($q, '"') . '"' : null,
@@ -323,7 +323,7 @@ class LegislatorHelper
             'sort' => '日期>',
             'output_fields' => ['發言編號', '文件編號', '會議代碼', '會議種類', '日期', '發言者', '發言者身分', '內文', '發言時間', '影片', '順序', '段落', '質詢輪次委員'],
         ]);
-        $res = LYAPI::speeches($qs, "{$name} 的發言" . ($q !== '' ? "（{$q}）" : ''));
+        $res = LYAPI::speeches($qs, "{$name} " . ($role === '主席' ? '擔任主席的發言' : '的發言') . ($q !== '' ? "（{$q}）" : ''));
         $out = new StdClass;
         $out->unavailable = is_null($res);
         $out->total = intval($res->total ?? 0);
@@ -343,6 +343,14 @@ class LegislatorHelper
         }
         $n = count($res->aggs[0]->buckets ?? []);
         return [$n >= 100 ? '100+' : $n, intval($res->total ?? 0)];
+    }
+
+    /** 擔任主席的會議數：公報發言索引裡發言者是他、身分是「主席」的會議（含代理主席；公報還沒出版的會議不算） */
+    public static function chairCount($name)
+    {
+        $qs = LYAPI::qs(['發言者' => $name, '發言者身分' => '主席', 'limit' => 0, 'agg' => '會議代碼', 'agg_size' => 1000]);
+        $res = LYAPI::speeches($qs, "{$name} 擔任主席的會議數");
+        return is_null($res) ? null : count($res->aggs[0]->buckets ?? []);
     }
 
     /**

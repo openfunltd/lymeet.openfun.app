@@ -1,4 +1,4 @@
-<?php $info = $this->info; $name = $this->name; $r = $this->result; $rounds = $this->rounds; ?>
+<?php $info = $this->info; $name = $this->name; $r = $this->result; $rounds = $this->chair ? [] : $this->rounds; $self = '/legislator/' . rawurlencode($name); ?>
 <?= $this->partial('common/header') ?>
 <div class="stack">
    <div class="meethead"><span class="muted small">立委</span><h1><?= $this->escape($name) ?></h1>
@@ -6,22 +6,22 @@
       <div><dt>黨籍</dt><dd><?= SiteHelper::partyChip($info['party']) ?></dd></div>
       <div><dt>選區</dt><dd><?= $this->escape($info['area']) ?></dd></div>
       <div><dt>委員會</dt><dd><?= $info['committees'] ? $this->escape(implode('、', $info['committees'])) : '—' ?></dd></div>
-      <div><dt>擔任立委</dt><dd><?php $first = true; foreach ($info['terms'] as $t => $ti) { ?><?= $first ? '' : '<br>' ?>第 <?= $t ?> 屆・<?= SiteHelper::partyChip($ti['party']) ?><?= $ti['left'] ? '（' . $this->escape($ti['leftDate']) . ' 離職）' : '' ?><?php $first = false; } ?></dd></div>
+      <div><dt>擔任立委</dt><dd><?php $first = true; foreach ($info['terms'] as $t => $ti) { ?><?= $first ? '' : '<br>' ?>第 <?= $t ?> 屆・<?= SiteHelper::partyChip($ti['party']) ?><?= $ti['left'] ? '（' . SiteHelper::ymd(str_replace('/', '-', $ti['leftDate'])) . ' 離職）' : '' ?><?php $first = false; } ?></dd></div>
      </dl><p class="muted small">資料來源：立法院開放資料。黨籍、選區、委員會是最近一屆的資料，委員會為該屆最後一個會期；黨籍是各屆屆末的黨籍。</p>
-     <div class="meta"><span>在 <?= $this->escape($this->meet_count ?? '—') ?> 場會議發言（只計算本站已有逐字稿或影片段落的會議）</span></div></div>
-   <section><div class="sechead"><h2>有發言的會議</h2><form class="filters" style="margin:0" method="get" action="/legislator/<?= rawurlencode($name) ?>"><input id="pf" name="q" type="search" value="<?= $this->escape($this->q) ?>" placeholder="在發言裡找議題" aria-label="在發言裡找議題" style="border:1px solid var(--line-strong);border-radius:4px;padding:4px 8px;background:var(--surface);color:var(--ink)">
+     <div class="meta"><span>在 <?= $this->escape($this->meet_count ?? '—') ?> 場會議發言</span><?php if ($this->chair_count) { ?><span>擔任主席 <a class="linkish" href="<?= $self ?>?role=chair"><?= intval($this->chair_count) ?> 場</a></span><?php } ?></div></div>
+   <section><div class="sechead"><h2><?= $this->chair ? '擔任主席的會議' : '有發言的會議' ?></h2><form class="filters" style="margin:0" method="get" action="<?= $self ?>"><input id="pf" name="q" type="search" value="<?= $this->escape($this->q) ?>" placeholder="在發言裡找議題" aria-label="在發言裡找議題" style="border:1px solid var(--line-strong);border-radius:4px;padding:4px 8px;background:var(--surface);color:var(--ink)">
+      <label class="muted">身分 <select name="role" onchange="this.form.submit()"><option value="">委員發言</option><option value="chair" <?= $this->chair ? 'selected' : '' ?>>擔任主席</option></select></label>
       <label class="muted">時間 <select id="pd" name="days" onchange="this.form.submit()"><option value="">不限</option><?php foreach ([3, 7, 30, 90] as $d) { ?><option value="<?= $d ?>" <?= $this->days == $d ? 'selected' : '' ?>>最近 <?= $d ?> 天</option><?php } ?></select></label><button class="act" type="submit">找</button></form></div>
     <div class="panel"><div class="list" id="plist">
-    <?php if ($r->unavailable) { ?><p class="muted">發言資料暫時讀不到。</p><?php } elseif (!$r->groups) { ?><p class="muted" id="pempty"><?= ($this->q !== '' or $this->days) ? '這段期間沒有符合的發言。請放寬條件。' : '還沒有發言紀錄。' ?></p><?php } ?>
+    <?php if ($r->unavailable) { ?><p class="muted">發言資料暫時讀不到。</p><?php } elseif (!$r->groups) { ?><p class="muted" id="pempty"><?= ($this->q !== '' or $this->days) ? '這段期間沒有符合的發言。請放寬條件。' : ($this->chair ? '還沒有擔任主席的紀錄。' : '還沒有發言紀錄。') ?></p><?php } ?>
     <?php foreach ($r->groups as $g) { $m = $g['meet']; if (!$m) { continue; } $hits = $g['hits']; $first = $hits[0];
       $best = $first; foreach ($hits as $h) { if (mb_strlen($h->內文 ?? '') > mb_strlen($best->內文 ?? '')) { $best = $h; } }
       $seg = MeetHelper::isSeg($m);
       $own = $rounds[$m->id] ?? [];
-      $extra = '<div class="agenda">發言 ' . count($hits) . ' 段' . ($r->total > count($hits) ? '（這一頁）' : '') . '</div>';
-      $extra .= '<div class="quote">' . $this->escape(SiteHelper::snippet($best->內文 ?? '', '', 50)) . '</div>';
-      if (!$seg) {
-          $extra .= '<div class="small muted">這類會議還沒有分段，以下逐句列出</div>';
-      } elseif ($own) {
+      $extra = '<div class="quote">' . $this->escape(SiteHelper::snippet($best->內文 ?? '', '', 50)) . '</div>';
+      if ($this->chair) {
+          // 擔任主席：不列「他的那一輪」
+      } elseif ($seg and $own) {
           $extra .= '<div class="rounds"><div class="small muted">他的那一輪（' . count($own) . '）</div>';
           foreach ($own as $x) {
               $href = '/meet/' . rawurlencode($m->id) . ($x['doc'] ? '?doc=' . rawurlencode($x['doc']) : '') . ($x['anchor'] ? '#' . $x['anchor'] : '');
@@ -42,7 +42,7 @@
     </div>
     <?php if ($r->total_page > 1) { ?>
     <p class="row small" style="margin-top:12px">
-      <?php $base = '/legislator/' . rawurlencode($name) . '?q=' . rawurlencode($this->q) . '&days=' . intval($this->days) . '&page='; ?>
+      <?php $base = $self . '?q=' . rawurlencode($this->q) . '&days=' . intval($this->days) . ($this->chair ? '&role=chair' : '') . '&page='; ?>
       <?php if ($r->page > 1) { ?><a class="linkish" href="<?= $base . ($r->page - 1) ?>">← 上一頁</a><?php } ?>
       <span class="muted">第 <?= $r->page ?> 頁，共 <?= $r->total_page ?> 頁</span>
       <?php if ($r->page < $r->total_page) { ?><a class="linkish" href="<?= $base . ($r->page + 1) ?>">下一頁 →</a><?php } ?>

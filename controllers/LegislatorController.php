@@ -28,7 +28,7 @@ class LegislatorController extends MiniEngine_Controller
         $this->view->title = '立委';
     }
 
-    /** /legislator/{姓名}?q=&days=&page= */
+    /** /legislator/{姓名}?q=&days=&role=chair&page= */
     public function showAction($name)
     {
         try {
@@ -45,7 +45,10 @@ class LegislatorController extends MiniEngine_Controller
         $days = intval($_GET['days'] ?? 0);
         $page = max(1, intval($_GET['page'] ?? 1));
         $from = in_array($days, [3, 7, 30, 90]) ? SiteHelper::addDays(SiteHelper::today(), -$days) : null;
-        $result = LegislatorHelper::speeches($name, $q, $page, $from);
+        $chair = ($_GET['role'] ?? '') === 'chair';
+        $result = LegislatorHelper::speeches($name, $q, $page, $from, null, $chair ? '主席' : '委員');
+        $this->view->chair = $chair;
+        $this->view->chair_count = LegislatorHelper::chairCount($name);
         [$meet_count, $speech_count] = LegislatorHelper::meetCount($name);
         $rounds = LegislatorHelper::rounds($name);
         $this->view->info = $info;
