@@ -308,6 +308,9 @@ details.readout>summary{cursor:pointer;padding:8px 12px;display:flex;flex-wrap:w
 details.readout>summary .rk{font-weight:600;color:var(--body)}
 details.readout>.readbody{padding:0 12px 8px;border-top:1px solid var(--line)}
 .btime{font-family:var(--num);font-size:calc(var(--tx)*.75);color:var(--muted);margin-top:2px;font-weight:400}
+/* 播放鈕：時間旁的 ▶（段落標題、每則發言共用） */
+.bplay{border:0;background:none;padding:2px 5px;margin-left:2px;color:var(--brand-ink);font-size:inherit;line-height:1;cursor:pointer;border-radius:3px}
+.bplay:hover,.bplay:focus-visible{background:var(--link-bg)}
 .snt{cursor:pointer;border-radius:3px;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;display:inline;line-height:inherit;user-select:text}
 .snt:hover{background:var(--fill)}
 .snt.playing{background:var(--warn-bg);box-shadow:0 0 0 2px var(--warn-bg)}
@@ -539,6 +542,7 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
   .sectitle>*:not(.kind):not(h3){order:2}
   .sectitle .sbar{display:none}
   .sectitle .act{min-height:40px}
+  .bplay{min-width:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center}   /* 手機上 ▶ 的觸控範圍 */
   .speech{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"who acts" "tx tx";padding:6px 0!important;gap:0 8px!important}
   .speech .who{grid-area:who;align-self:center}
   .speech .tx{grid-area:tx}
