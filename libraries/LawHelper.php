@@ -37,6 +37,66 @@ class LawHelper
             }
             $out[] = ['code' => $code, 'name' => $name, 'count' => intval($b->count)];
         }
+        $reviewed = self::lastReviewed();
+        $passed = self::lastPassed(array_column($out, 'code'));
+        foreach ($out as &$l) {
+            $l['reviewed'] = $reviewed[$l['code']] ?? null;
+            $l['passed'] = $passed[$l['code']] ?? null;
+        }
+        unset($l);
+        // 預設依最近審查，沒有審查過的依最近三讀
+        usort($out, fn($a, $b) => [$b['reviewed'] ?? '', $b['passed'] ?? '', $a['name']] <=> [$a['reviewed'] ?? '', $a['passed'] ?? '', $b['name']]);
+        return $out;
+    }
+
+    /**
+     * 每部法最近一次在委員會（含聯席會議）審查的日期：議事網關係文書列了這部法議案的會議。
+     * 從新到舊掃第 8 屆以來全部委員會會議，每部法取第一次出現的日期；一天算一次。
+     * @return [法律編號 => 'Y-m-d']
+     */
+    public static function lastReviewed()
+    {
+        $out = [];
+        $today = SiteHelper::today();   // 已排定還沒開的會議不算
+        for ($page = 1; $page <= 10; $page ++) {
+            $qs = LYAPI::qs(['會議種類' => ['委員會', '聯席會議'], '屆:' => '8,11', 'sort' => '日期>', 'limit' => 1000, 'page' => $page,
+                'output_fields' => ['會議代碼', '日期', '議事網資料.關係文書.議案.法律編號']]);
+            $res = LYAPI::cachedQuery("/meets?{$qs}", "委員會會議審查的法律（第 {$page} 頁）");
+            foreach ($res->meets ?? [] as $m) {
+                $date = ((array)($m->日期 ?? []))[0] ?? null;
+                foreach ((array)($m->議事網資料 ?? []) as $r) {
+                    foreach ((array)($r->關係文書->議案 ?? []) as $doc) {
+                        foreach ((array)($doc->法律編號 ?? []) as $c) {
+                            if ($date and $date <= $today and !isset($out[$c])) {
+                                $out[$c] = $date;
+                            }
+                        }
+                    }
+                }
+            }
+            if ($page >= ($res->total_page ?? 0)) {
+                break;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * 每部法最近一次三讀的日期：LYAPI 法律的「最新版本」日期就是三讀那天。一天抓一次。
+     * @return [法律編號 => 'Y-m-d']
+     */
+    public static function lastPassed(array $codes)
+    {
+        $out = [];
+        foreach (array_chunk($codes, 100) as $i => $chunk) {
+            $qs = LYAPI::qs(['法律編號' => $chunk, 'limit' => 100, 'output_fields' => ['法律編號', '最新版本']]);
+            $res = LYAPI::cachedQuery("/laws?{$qs}", '法律最近一次三讀（第 ' . ($i + 1) . ' 批）');
+            foreach ($res->laws ?? [] as $l) {
+                if (!empty($l->最新版本->日期)) {
+                    $out[$l->法律編號] = $l->最新版本->日期;
+                }
+            }
+        }
         return $out;
     }
 

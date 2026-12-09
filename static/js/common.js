@@ -90,6 +90,17 @@
     };
     if (q) q.addEventListener('input', run);
     $$('[data-ig]', pg).forEach(function (b) { b.addEventListener('click', function () { g = b.dataset.ig; $$('[data-ig]', pg).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); run(); }); });
+    // 排序切換（法律列表）：日期新到舊，沒有日期的排最後；名稱依筆畫
+    var col = window.Intl && Intl.Collator ? new Intl.Collator('zh-Hant-TW-u-co-stroke') : null;
+    $$('[data-isort]', pg).forEach(function (b) { b.addEventListener('click', function () {
+      var k = b.dataset.isort; var ul = $('.idxlist', pg); if (!ul) return;
+      $$('[data-isort]', pg).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      $$('li', ul).sort(function (x, y) {
+        if (k === 'name') return col ? col.compare(x.dataset.name, y.dataset.name) : (x.dataset.name < y.dataset.name ? -1 : 1);
+        var p = x.dataset[k] || '', q = y.dataset[k] || '';
+        return p === q ? 0 : (p < q ? 1 : -1);
+      }).forEach(function (li) { ul.appendChild(li); });
+    }); });
   })();
 
   /* ---------- 載入中：換頁時先畫灰色版面輪廓 ---------- */

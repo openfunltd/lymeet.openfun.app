@@ -9,6 +9,32 @@ class LYAPI
 {
     protected static $log = [];
 
+    /**
+     * 有快取的 apiQuery：結果存在暫存目錄 $ttl 秒（列表頁要掃上千筆、一天變一次就夠的資料用）。
+     * 查詢失敗時有舊的快取就用舊的。
+     */
+    public static function cachedQuery($url, $reason, $ttl = 86400)
+    {
+        $file = sys_get_temp_dir() . '/lymeet-cache-' . md5(getenv('LYAPI_HOST') . $url) . '.json';
+        if (file_exists($file) and filemtime($file) > time() - $ttl) {
+            $json = json_decode(file_get_contents($file));
+            if (!is_null($json)) {
+                self::$log[] = [getenv('LYAPI_SCHEME') . '://' . getenv('LYAPI_HOST') . $url, $reason, '快取'];
+                return $json;
+            }
+        }
+        try {
+            $json = self::apiQuery($url, $reason);
+        } catch (Exception $e) {
+            if (file_exists($file) and !is_null($old = json_decode(file_get_contents($file)))) {
+                return $old;
+            }
+            throw $e;
+        }
+        @file_put_contents($file, json_encode($json, JSON_UNESCAPED_UNICODE));
+        return $json;
+    }
+
     /** 其他 API（例如 CCAPI）的呼叫也記進來，頁尾一起列 */
     public static function addLog($url, $reason, $delta)
     {
