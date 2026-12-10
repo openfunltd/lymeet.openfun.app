@@ -227,9 +227,9 @@
     var isAI = MEET.version === 'ai';
     var gz = MEET.gazette;
     var ver = isAI ? 'AI 轉錄稿（電腦自動產生，可能有誤，請以原音核對）' : '公報定稿' + (gz && gz.vol ? '（' + gz.vol + (gz.pages ? '，這段所在文件的第 ' + gz.pages + ' 頁' : '') + '）' : '');
-    var url = location.origin + '/meet/' + encodeURIComponent(MEET.id) + (isAI ? '?from=ai' : (gz && gz.doc ? '?doc=' + encodeURIComponent(gz.doc) : '')) + '#' + key;
+    var url = location.origin + '/meet/' + encodeURIComponent(MEET.id) + (isAI ? '?from=ai' + (MEET.day ? '&date=' + MEET.day : '') : (gz && gz.doc ? '?doc=' + encodeURIComponent(gz.doc) : '')) + '#' + key;
     var vt = b.t; var qs = from != null ? from : vt; var bv = videoById(b.ivod);
-    var vday = (MEET.dates && MEET.dates[0]) || MEET.date;
+    var vday = MEET.day || (MEET.dates && MEET.dates[0]) || MEET.date;
     var cite = '「' + text + '」\n—— ' + b.who + '，' + MEET.title + '，' + String(vday).replace(/-/g, '/') + '\n版本：' + ver + '\n' + (vt != null ? '時間：' + (isAI ? '' : '約 ') + '這段發言從 ' + clk(vt, bv) + ' 開始' + (isAI ? '' : '（公報版的時間是估計值）') + '\n' : '') + '連結：' + url;
     var cut = text.slice(-2) === '……' && !useSel;
     var end = b.tend != null ? b.tend : (vt != null ? vt + 180 : null);
@@ -379,8 +379,13 @@
 
   /* 從分享連結進來：把那一段捲到畫面上、標亮，影片停在那一段 */
   if (location.hash) {
-    var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (target) {
+    var hid = decodeURIComponent(location.hash.slice(1));
+    var target = document.getElementById(hid);
+    /* 多天會議一次只顯示一天：#發言編號 是別天的文件就換到那天 */
+    var hday = (!target && MEET && MEET.docDay) ? MEET.docDay[hid.replace(/-\d{4}$/, '')] : null;
+    if (hday && hday !== MEET.day) {
+      location.replace('/meet/' + encodeURIComponent(MEET.id) + '?date=' + hday + location.hash);
+    } else if (target) {
       var rd = target.closest('details.readout'); if (rd) { rd.open = true; }
       setTimeout(function () { target.scrollIntoView({ block: 'start' }); }, 50);
       if (target.classList.contains('speech')) {

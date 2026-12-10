@@ -66,6 +66,29 @@ class MeetController extends MiniEngine_Controller
         if ($docs and $meet->status !== 'gazette') {
             [$meet->status, $meet->status_label] = ['gazette', MeetHelper::STATUS_LABEL['gazette']];
         }
+        // 跨好幾天的會議一次只看一天（?date=，預設第一天）：議程、時間、與會人員、逐字稿、影片都只放那天的
+        $day = null;
+        $day_docs = [];
+        if (count($meet->dates) > 1) {
+            foreach ($meet->dates as $d) {
+                $day_docs[$d] = $docs ? MeetHelper::gazetteDocs($id, $d) : [];
+            }
+            $day = $_GET['date'] ?? '';
+            if (!in_array($day, $meet->dates, true)) {
+                // 舊連結只帶 ?doc=：跳到那份文件的那天
+                $day = $meet->dates[0];
+                foreach ($day_docs as $d => $dd) {
+                    if (isset($dd[$_GET['doc'] ?? ''])) {
+                        $day = $d;
+                        break;
+                    }
+                }
+            }
+            $docs = $day_docs[$day];
+            $on_day = fn($v) => substr($v->開始時間 ?? '', 0, 10) === $day;
+            $fulls = array_values(array_filter($fulls, $on_day));
+            $clips = array_values(array_filter($clips, $on_day));
+        }
         $sections = MeetHelper::meetSections($id);
         MeetHelper::attachSectionsByIds([$meet]);
         $meet->segmented = count($sections) > 0;
@@ -86,9 +109,12 @@ class MeetController extends MiniEngine_Controller
                 }
                 // 整場不超過門檻就一次顯示所有文件（?doc= 變成捲到那份）；超過的（還沒重匯清掉誤切附件的舊資料）照舊一次一份
                 $single = array_sum($docs) <= self::SINGLE_PAGE_LIMIT;
-                $blocks = $single ? MeetHelper::gazetteMeetSpeeches($id) : MeetHelper::gazetteSpeeches($id, $doc_id);
+                $blocks = $single ? MeetHelper::gazetteMeetSpeeches($id, $day) : MeetHelper::gazetteSpeeches($id, $doc_id);
                 $loaded = $single ? array_keys($docs) : [$doc_id];
                 $times = MeetHelper::speechTimes($blocks);
+                if ($day) {
+                    $sections = array_values(array_filter($sections, fn($s) => isset($docs[$s->文件編號 ?? ''])));
+                }
                 $units = $sections ? MeetHelper::sectionUnits($sections, $id, $loaded, $times) : MeetHelper::legacyUnits($blocks, $times);
                 $by_doc = [];
                 foreach ($blocks as $b) {
@@ -137,6 +163,15 @@ class MeetController extends MiniEngine_Controller
         }
 
         $this->view->meet = $meet;
+        $this->view->day = $day;
+        // 每份文件是哪一天（舊的 #發言編號 連結對不到時，前端用這個跳到那天）
+        $doc_day = [];
+        foreach ($day_docs as $d => $dd) {
+            foreach (array_keys($dd) as $doc) {
+                $doc_day[$doc] = $d;
+            }
+        }
+        $this->view->doc_day = $doc_day;
         $this->view->fulls = $fulls;
         $this->view->clips = $clips;
         $this->view->ai_fulls = $ai_fulls;

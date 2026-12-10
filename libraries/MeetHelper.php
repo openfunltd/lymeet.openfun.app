@@ -24,7 +24,7 @@ class MeetHelper
     /** 這幾種會議 James 還沒細分：沒有段落目錄 */
     const NO_SEG_TYPES = ['考察', '程序委員會', '全院委員談話會'];
 
-    const MEET_FIELDS = ['會議代碼', '會議種類', '會議屬性', '日期', '會議標題', '會議資料', '委員會代號', '公報發言紀錄', '議事網資料', '三讀法案', '資料狀態', '機關'];
+    const MEET_FIELDS = ['會議代碼', '會議種類', '會議屬性', '日期', '會議標題', '會議資料', '委員會代號', '公報發言紀錄', '議事網資料', '三讀法案', '資料狀態', '機關', '公報會議資訊'];
     /** 列表用：不帶 議事網資料（院會一場的關係文書有上百件議案）和 公報發言紀錄（每份文件的事由與發言人），狀態看 資料狀態 就夠 */
     const LIST_FIELDS = ['會議代碼', '會議種類', '會議屬性', '日期', '會議標題', '會議資料', '委員會代號', '三讀法案', '資料狀態', '機關'];
 
@@ -307,6 +307,8 @@ class MeetHelper
         $o->end_time = $md0->結束時間 ?? null;
         $o->room = $md0->會議地點 ?? null;
         $o->chair = trim(preg_replace('#委員$#u', '', $md0->委員會召集委員 ?? ''));
+        // 公報會議紀錄開頭解析出的時間、地點、議程、與會人員（每份公報文件一筆）；只留有內容的
+        $o->gheader = array_values(array_filter((array)($m->公報會議資訊 ?? []), fn($h) => !empty($h->時間) or !empty($h->議程) or !empty($h->與會人員)));
         $o->ppg_url = $md0->ppg_url ?? null;
         $committees = self::committees();
         $o->committees = [];
@@ -543,10 +545,10 @@ class MeetHelper
     }
 
     /** 這場會議有哪些公報文件（文件編號 → 筆數），依文件編號排序（公報編號遞增大致就是時間順序） */
-    public static function gazetteDocs($meet_id)
+    public static function gazetteDocs($meet_id, $date = null)
     {
-        $qs = LYAPI::qs(['會議代碼' => $meet_id, 'limit' => 0, 'agg' => '文件編號']);
-        $res = LYAPI::speeches($qs, "會議 {$meet_id} 的公報文件清單");
+        $qs = LYAPI::qs(['會議代碼' => $meet_id, '日期' => $date, 'limit' => 0, 'agg' => '文件編號']);
+        $res = LYAPI::speeches($qs, "會議 {$meet_id}" . ($date ? " {$date}" : '') . " 的公報文件清單");
         $docs = [];
         foreach ($res->aggs[0]->buckets ?? [] as $b) {
             $docs[$b->文件編號] = intval($b->count);
@@ -563,22 +565,23 @@ class MeetHelper
             '會議代碼' => $meet_id,
             'limit' => 10000,
             'sort' => '順序<',
-            'output_fields' => ['發言編號', '文件編號', '公報編號', '日期', '順序', '區塊種類', '段落', '發言者', '發言者身分', '發言者職稱', '質詢輪次', '質詢輪次委員', '內文', '發言時間', '時間來源', '影片', '公報起始頁', '公報結束頁', '來源網址', 'PDF檔名', 'PDF起始頁', 'pdf_file', 'pdf_page'],
+            'output_fields' => ['發言編號', '文件編號', '公報編號', '日期', '順序', '區塊種類', '段落', '發言者', '發言者身分', '發言者職稱', '發言者機關', '質詢輪次', '質詢輪次委員', '內文', '發言時間', '時間來源', '影片', '公報起始頁', '公報結束頁', '來源網址', 'PDF檔名', 'PDF起始頁', 'pdf_file', 'pdf_page'],
         ]);
         $r = LYAPI::speeches($qs, "公報文件 {$doc_id} 的發言");
         return (array)($r->speeches ?? []);
     }
 
     /** 整場會議的公報發言（所有文件，依文件編號、順序）；清掉誤切的附件之後一場大多幾百則，會議頁一次顯示整場 */
-    public static function gazetteMeetSpeeches($meet_id)
+    public static function gazetteMeetSpeeches($meet_id, $date = null)
     {
         $qs = LYAPI::qs([
             '會議代碼' => $meet_id,
+            '日期' => $date,
             'limit' => 10000,
             'sort' => ['文件編號<', '順序<'],
-            'output_fields' => ['發言編號', '文件編號', '公報編號', '日期', '順序', '區塊種類', '段落', '發言者', '發言者身分', '發言者職稱', '質詢輪次', '質詢輪次委員', '內文', '發言時間', '時間來源', '影片', '公報起始頁', '公報結束頁', '來源網址', 'PDF檔名', 'PDF起始頁', 'pdf_file', 'pdf_page'],
+            'output_fields' => ['發言編號', '文件編號', '公報編號', '日期', '順序', '區塊種類', '段落', '發言者', '發言者身分', '發言者職稱', '發言者機關', '質詢輪次', '質詢輪次委員', '內文', '發言時間', '時間來源', '影片', '公報起始頁', '公報結束頁', '來源網址', 'PDF檔名', 'PDF起始頁', 'pdf_file', 'pdf_page'],
         ]);
-        $r = LYAPI::speeches($qs, "會議 {$meet_id} 的公報發言");
+        $r = LYAPI::speeches($qs, "會議 {$meet_id}" . ($date ? " {$date}" : '') . " 的公報發言");
         return (array)($r->speeches ?? []);
     }
 

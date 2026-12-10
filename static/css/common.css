@@ -200,6 +200,13 @@ details.more-speech summary{cursor:pointer;color:var(--link);margin-top:4px}
 .ctx>details{padding:10px 14px}
 .ctx>details+details{border-top:1px solid var(--line)}
 .ctx>details>summary{font-size:.875rem;color:var(--body);cursor:pointer}
+.gzhead{display:flex;flex-direction:column}
+.gzday{display:flex;flex-direction:column}
+.gzday+.gzday,.gzhead+details{border-top:1px solid var(--line)}
+.gzline{padding:10px 14px;display:flex;gap:4px 12px;flex-wrap:wrap;font-size:.9rem}
+.gzday>details{padding:10px 14px;border-top:1px solid var(--line)}
+.gzday>details:first-child{border-top:0}
+.gzday>details>summary{font-size:.875rem;color:var(--body);cursor:pointer}
 .reason{font-size:.9rem;color:var(--muted)}
 details.bills ul{margin:8px 0 0;padding-left:18px;font-size:.9rem;display:flex;flex-direction:column;gap:4px}
 .docs li{display:flex;gap:8px;justify-content:space-between}
@@ -211,6 +218,7 @@ details.bills ul{margin:8px 0 0;padding-left:18px;font-size:.9rem;display:flex;f
 .livecta .dot{width:8px;height:8px;border-radius:50%;background:var(--live)}
 .extlinks{display:flex;gap:8px;flex-wrap:wrap}
 .doc-nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.daytabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
 .docanchor{height:0;scroll-margin-top:80px}
 .gzpdfs summary{cursor:pointer;color:inherit;text-decoration:underline;text-underline-offset:2px}
 .gzpdfs ol{margin:8px 0 4px;padding-left:1.6em;max-height:50vh;overflow:auto;font-size:.8125rem}
