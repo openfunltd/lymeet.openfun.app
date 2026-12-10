@@ -558,7 +558,7 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
   body.mtoc .meetgrid .toc .tocbtn-item{grid-template-columns:76px 6px 1fr!important;width:100%}
   .bar{padding:4px 16px calc(4px + env(safe-area-inset-bottom,0px))!important}
   .bar .wrap{gap:6px;padding-block:2px;align-items:center;display:flex;flex-wrap:wrap}
-  .vcol{bottom:72px!important}
+  .vcol{bottom:calc(var(--barh,64px) + var(--atlh,0px) + 12px)!important}
   .vcol:has(.vdock.min){left:auto!important;right:12px!important;width:auto!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important}
   .vcol:has(.vdock.min) .vtoggle{background:var(--surface);border:1.5px solid var(--line-strong);border-radius:999px;padding:8px 14px;min-height:44px}
   .lflow{overflow-x:auto;-webkit-overflow-scrolling:touch}

@@ -171,10 +171,14 @@
     var inner = '<label class="small autoscroll"><input type="checkbox" data-autoscroll' + (autoScroll ? ' checked' : '') + '> 自動捲動逐字稿</label>' +
       '<div class="btns"><button type="button" class="act" data-act="tocur" ' + (cur ? '' : 'disabled') + '>回到正在播放的段落</button><button type="button" class="act" data-act="clip" ' + (cur ? '' : 'disabled') + ' title="' + (cur ? '' : '先播放一段，才能擷取') + '">分享或下載這段影片</button>' + (v.ivod_url ? '<a class="act" href="' + esc(v.ivod_url) + '" target="_blank" rel="noopener">在 IVOD 開啟 ↗</a>' : '') + '</div>';
     var vc = $('#vctl'), wide = window.matchMedia('(min-width:1200px)').matches;
+    // 「收起影片、讓逐字稿變寬」只有寬螢幕有；窄螢幕用「顯示影片／收起影片」（vmin），vshut 留著會把影片藏起來、按顯示也打不開
+    if (!wide) vshut = false;
     document.body.classList.toggle('vshut', vshut);
     if (vc && wide) { barhost.innerHTML = ''; document.body.classList.remove('has-bar'); vc.innerHTML = vshut ? '' : '<div class="vbar" role="region" aria-label="影片播放控制">' + inner + '</div>'; }
     else { if (vc) vc.innerHTML = ''; document.body.classList.add('has-bar'); barhost.innerHTML = '<div class="bar gutter" role="region" aria-label="影片播放列"><div class="wrap">' + inner + '</div></div>'; }
     barhost._segs = segs; barhost._video = v;
+    // 播放列的實際高度（手機上會折成兩行）：浮動影片框要疊在它上面
+    var barEl = $('.bar', barhost); document.documentElement.style.setProperty('--barh', (barEl ? barEl.offsetHeight : 0) + 'px');
     var vd = $('#vdock');
     if (vd) {
       var old = $('.vpill,.vclose,.vtoggle', vd); $$('.vpill,.vclose,.vtoggle', vd).forEach(function (x) { x.remove(); });
