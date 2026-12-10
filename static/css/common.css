@@ -57,7 +57,7 @@ nav.main a[aria-current="true"]{box-shadow:inset 0 -4px var(--focus)}
 .searchbox button{border:0;background:var(--link);color:#fff;padding:0 14px;cursor:pointer;font-weight:500}
 .searchbox.big input{padding:14px 16px;font-size:1.05rem}
 .searchbox.big button{padding:0 22px}
-.mbtns,.tmore,.mbarx,.tocbtn,.tochead .tocx,.minfobtn,.mo{display:none}
+.mbtns,.tmore,.tocbtn,.tochead .tocx,.minfobtn,.mo{display:none}
 
 /* 跑馬燈：只放排程與已完成的結果 */
 .ticker{background:var(--fill);border-bottom:2px solid var(--ink);font-size:.8125rem}
@@ -327,20 +327,9 @@ body.vshut .vdock video,body.vshut .vdock .vclose,body.vshut #vctl{display:none}
 .vpill .vplay{width:36px;height:36px;border-radius:50%;background:var(--brand);display:grid;place-items:center}
 body:not(.vshut) .vpill{display:none}
 .vbar{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
-.vbar .now,.bar .now{font-size:.85rem;min-width:0}
-.vbar .now b,.bar .now b{font-family:var(--num);font-weight:700;margin-right:8px;color:var(--ink)}
 .vbar .btns,.bar .btns{display:flex;flex-wrap:wrap;gap:6px}
-.tlwrap{display:flex;flex-direction:column;gap:2px;min-width:0}
-.tlwrap .lg{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted)}
-.tl{position:relative;height:26px;border-radius:4px;background:var(--fill);overflow:hidden}
-.tl .seg{position:absolute;top:0;bottom:0;border:0;padding:0;cursor:pointer;opacity:.9;background:#c9c4d6}
-.tl .seg.alt{background:#a9a3bb}
-.tl .seg.dim{background:#e7e4ec}
-.tl .seg.hit{background:var(--brand)}
-.tl .seg:hover,.tl .seg.on{opacity:1;outline:2px solid var(--ink);outline-offset:-2px}
-.tl .cursor{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
-.tl .none{position:absolute;inset:0;display:grid;place-items:center;font-size:.75rem;color:var(--muted)}
-.spotrow select{font:inherit;font-size:.8125rem;margin-left:4px;max-width:220px}
+.autoscroll{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink)}
+.autoscroll input{margin:0;width:16px;height:16px}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:12;background:var(--surface);color:var(--ink);border-top:1px solid var(--line-strong);box-shadow:0 -4px 16px rgba(20,16,46,.06);padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 .bar .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 14px;align-items:center}
 body.has-bar main{padding-bottom:150px}
@@ -465,7 +454,6 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
   .daygroups .dhead .dnum{font-size:1.25rem}
   .vcol{left:16px;right:16px;width:auto;bottom:150px}
   .bar .wrap{grid-template-columns:auto minmax(0,1fr)}
-  .bar .tlwrap{grid-column:1 / -1;order:3}
   .bar .btns{grid-column:1 / -1;order:4;justify-content:flex-start}
   body.has-bar main{padding-bottom:200px}
 }
@@ -561,13 +549,6 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
   body.mtoc .meetgrid .toc .tocbtn-item{grid-template-columns:76px 6px 1fr!important;width:100%}
   .bar{padding:4px 16px calc(4px + env(safe-area-inset-bottom,0px))!important}
   .bar .wrap{gap:6px;padding-block:2px;align-items:center;display:flex;flex-wrap:wrap}
-  .bar .now{font-size:14px;line-height:1.3;order:1;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .bar .now .muted{display:none}
-  .mbarx{display:inline-flex;align-items:center;order:2;margin-left:auto;min-height:44px;white-space:nowrap;padding:0 12px}
-  .mbarx .mbx-c{display:none}
-  .bar .tlwrap,.bar .btns{display:none}
-  body.mbar .bar .tlwrap,body.mbar .bar .btns{display:flex;flex-basis:100%}
-  body.mbar .mbarx .mbx-o{display:none}body.mbar .mbarx .mbx-c{display:inline}
   .vcol{bottom:72px!important}
   .vcol:has(.vdock.min){left:auto!important;right:12px!important;width:auto!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important}
   .vcol:has(.vdock.min) .vtoggle{background:var(--surface);border:1.5px solid var(--line-strong);border-radius:999px;padding:8px 14px;min-height:44px}

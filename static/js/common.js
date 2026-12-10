@@ -118,7 +118,8 @@
   window.addEventListener('pageshow', function () { document.body.classList.remove('loading'); });
 
   /* ---------- 影片播放：全部用 Full，Clip 只當時間軸標籤 ---------- */
-  var player = $('#player'), hls = null, current = null, playing = null, barDay = null, spot = null;
+  var player = $('#player'), hls = null, current = null, playing = null, barDay = null;
+  var autoScroll = false; try { autoScroll = localStorage.getItem('lymeet-autoscroll') === '1'; } catch (e) {}
   var vshut = true, vmin = window.innerWidth <= 860;
   var videos = MEET ? MEET.videos : [];
   var clips = MEET ? MEET.clips : [];
@@ -166,22 +167,8 @@
     if (!MEET || !videos.length || !player) return;
     var v = (playing && videoById(playing.ivod)) || videos[0];
     var segs = clipIn(v);
-    var t0 = 0, t1 = Math.max(v.duration || 0, segs.length ? segs[segs.length - 1].offsetEnd : 1, 1);
-    var pct = function (t) { return (t - t0) / Math.max(t1 - t0, 1) * 100; };
-    var names = []; clips.forEach(function (s) { if (names.indexOf(s.name) < 0) names.push(s.name); });
-    if (spot && names.indexOf(spot) < 0) spot = null;
-    var cnt = function (n) { return clips.filter(function (s) { return s.name === n; }).length; };
     var cur = playing;
-    var curP = cur ? pct(player.currentTime || cur.offset) : null;
-    var tl = segs.length ? segs.map(function (s, i) {
-      return '<button type="button" class="seg ' + (i % 2 ? 'alt' : '') + ' ' + (spot ? (s.name === spot ? 'hit' : 'dim') : '') + '" style="left:' + pct(s.offset) + '%;width:' + Math.max(pct(s.offsetEnd) - pct(s.offset), .6) + '%" title="' + esc(s.name) + ' ' + clk(s.offset, v) + '–' + clk(s.offsetEnd, v) + '" aria-label="' + esc(s.name) + ' 委員，' + clk(s.offset, v) + '" data-seg="' + i + '"></button>';
-    }).join('') + (curP != null ? '<span class="cursor" style="left:' + curP + '%"></span>' : '') : '<span class="none">這場還沒有依發言者分段的時間</span>';
-    var days = videos.map(function (x) { return x; });
-    var inner = '<button type="button" class="act mbarx" data-act="mbar"><span class="mbx-o">播放控制 ▴</span><span class="mbx-c">收起 ▾</span></button>' +
-      '<div class="now">' + (cur ? '<b>' + clk(player.currentTime || cur.offset, v) + '</b>' + esc(cur.label) : '<b>' + (segs.length ? clk(segs[0].offset, v) : '--:--:--') + '</b><span class="muted">按時間旁的 ▶ 開始</span>') + '</div>' +
-      '<div class="tlwrap">' + (videos.length > 1 ? '<div class="row small"><span class="muted">這場會議分 ' + videos.length + ' 支影片，選一支看：</span>' + videos.map(function (x) { return '<button type="button" class="chip btn" aria-pressed="' + (x.id === v.id) + '" data-vid="' + x.id + '">' + esc((x.start || '').slice(5, 16).replace('T', ' ')) + '</button>'; }).join('') + '</div>' : '') +
-      (names.length > 1 ? '<div class="row small spotrow"><label class="muted">只看一位發言者 <select data-spot><option value="">全部</option>' + names.map(function (n) { return '<option value="' + esc(n) + '" ' + (n === spot ? 'selected' : '') + '>' + esc(n) + '（' + cnt(n) + ' 段）</option>'; }).join('') + '</select></label></div>' : '') +
-      '<div class="tl" id="tl">' + tl + '</div>' + (segs.length ? '<div class="lg"><span class="mono">' + clk(0, v).slice(0, 5) + '</span><span>' + (spot ? '亮起來的是 ' + esc(spot) + ' 的段落' : '滑過色塊看是誰') + '</span><span class="mono">' + clk(t1, v).slice(0, 5) + '</span></div>' : '') + '</div>' +
+    var inner = '<label class="small autoscroll"><input type="checkbox" data-autoscroll' + (autoScroll ? ' checked' : '') + '> 自動捲動逐字稿</label>' +
       '<div class="btns"><button type="button" class="act" data-act="tocur" ' + (cur ? '' : 'disabled') + '>回到正在播放的段落</button><button type="button" class="act" data-act="clip" ' + (cur ? '' : 'disabled') + ' title="' + (cur ? '' : '先播放一段，才能擷取') + '">分享或下載這段影片</button>' + (v.ivod_url ? '<a class="act" href="' + esc(v.ivod_url) + '" target="_blank" rel="noopener">在 IVOD 開啟 ↗</a>' : '') + '</div>';
     var vc = $('#vctl'), wide = window.matchMedia('(min-width:1200px)').matches;
     document.body.classList.toggle('vshut', vshut);
@@ -199,22 +186,25 @@
         var tg = document.createElement('button'); tg.type = 'button'; tg.className = 'linkish small vtoggle'; tg.dataset.act = 'vmin'; tg.textContent = vmin ? '顯示影片 ▾' : '收起影片 ▴'; vd.insertBefore(tg, vd.firstChild);
       }
     }
-    $$('.toc li[data-person]').forEach(function (li) { li.classList.toggle('dimmed', !!spot && li.dataset.person !== spot); li.classList.toggle('hit', !!spot && li.dataset.person === spot); });
-    $$('.secblock[data-person]').forEach(function (s) { s.classList.toggle('hit', !!spot && s.dataset.person === spot); });
   }
   if (player && MEET) {
     attach(videos[0]);
     document.body.classList.add('vshut');
     renderBar();
-    var sentences = $$('.snt[data-play]'), lastHl = null, lastTick = 0;
+    // 正在播放的位置：AI 轉錄稿逐句（.snt），公報版逐則（.speech 的 data-t）；勾了「自動捲動逐字稿」就把它捲到畫面中間
+    var sentences = $$('.snt[data-play]'), stamp = 'play';
+    if (!sentences.length) { sentences = $$('.speech[data-t][data-ivod]'); stamp = 't'; }
+    var lastHl = null;
     player.addEventListener('timeupdate', function () {
       var t = player.currentTime;
-      if (sentences.length && current) {
-        var best = null;
-        for (var i = 0; i < sentences.length; i++) { var s = sentences[i]; if (Number(s.dataset.ivod) !== current.id) continue; if (Number(s.dataset.play) <= t) best = s; else break; }
-        if (best !== lastHl) { if (lastHl) lastHl.classList.remove('playing'); if (best) best.classList.add('playing'); lastHl = best; }
+      if (sentences.length && current && playing) {
+        var best = null, bt = -1;
+        for (var i = 0; i < sentences.length; i++) { var s = sentences[i]; if (Number(s.dataset.ivod) !== current.id) continue; var st = Number(s.dataset[stamp]); if (st <= t && st >= bt) { best = s; bt = st; } }
+        if (best !== lastHl) {
+          if (lastHl) lastHl.classList.remove('playing'); if (best) best.classList.add('playing'); lastHl = best;
+          if (best && autoScroll) best.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
       }
-      if (Date.now() - lastTick > 1000) { lastTick = Date.now(); var nb = $('.now b'); if (nb && playing) nb.textContent = clk(t, barhost._video || current); var cu = $('#tl .cursor'); if (cu && barhost._video) { var tt1 = Math.max(barhost._video.duration || 1, 1); cu.style.left = (t / tt1 * 100) + '%'; } }
     });
     var params = new URLSearchParams(location.search);
     if (params.get('t')) { vshut = false; document.body.classList.remove('vshut'); seek(params.get('ivod') || (videos[0] && videos[0].id), params.get('t'), false); playing = { ivod: Number(params.get('ivod') || videos[0].id), offset: Number(params.get('t')), anchor: '', label: '' }; renderBar(); }
@@ -323,7 +313,7 @@
     closePop();
     if (ds.close !== undefined && (e.target === t || t.tagName === 'BUTTON')) { layer.innerHTML = ''; return; }
     if (ds.act === 'minfo') { var on = document.body.classList.toggle('minfo'); $$('.minfobtn').forEach(function (b) { b.setAttribute('aria-expanded', String(on)); }); return; }
-    if (['msearch', 'mnav', 'mticker', 'mbar', 'mtoc'].indexOf(ds.act) >= 0) { var c = ds.act, on2 = !document.body.classList.contains(c); if (c === 'msearch' || c === 'mnav') document.body.classList.remove('msearch', 'mnav'); document.body.classList.toggle(c, on2); if (c === 'msearch' && on2) { var q = $('#hq'); if (q) q.focus(); } return; }
+    if (['msearch', 'mnav', 'mticker', 'mtoc'].indexOf(ds.act) >= 0) { var c = ds.act, on2 = !document.body.classList.contains(c); if (c === 'msearch' || c === 'mnav') document.body.classList.remove('msearch', 'mnav'); document.body.classList.toggle(c, on2); if (c === 'msearch' && on2) { var q = $('#hq'); if (q) q.focus(); } return; }
     if (ds.act === 'retry') { location.reload(); return; }
     if (ds.act === 'vmin') { vmin = !vmin; renderBar(); return; }
     if (ds.act === 'vshut') { vshut = true; renderBar(); return; }
@@ -342,8 +332,6 @@
     if (ds.txs) { setTx(ds.txs); return; }
     if (ds.gl) { var g = ds.glg; $$('.glchip[data-glg="' + g + '"]').forEach(function (b) { b.setAttribute('aria-expanded', String(b === t)); }); var d = document.getElementById('gldef-' + g), gg = GL.terms[ds.gl]; if (d && gg) d.innerHTML = '<b>' + esc(ds.gl) + '</b><p>' + esc(gg.d) + '</p><span class="src">出處：' + esc(gg.s) + '</span>'; return; }
     if (ds.jump !== undefined && ds.play === undefined) { document.body.classList.remove('mtoc'); var el2 = document.getElementById(ds.jump) || document.getElementById('sec-' + ds.jump); if (el2 && t.getAttribute('href').charAt(0) === '#') { e.preventDefault(); el2.scrollIntoView({ block: 'start' }); history.replaceState(null, '', '#' + ds.jump); } return; }
-    if (ds.vid) { var vv = videoById(ds.vid); if (vv) { attach(vv); playing = null; barDay = vv.date; renderBar(); } return; }
-    if (ds.seg !== undefined) { var s = barhost._segs[+ds.seg]; if (s) { var anchor = null; $$('.secblock[data-person="' + s.name + '"]').some(function (sb) { anchor = sb.id; return true; }); play(s.offset, s.ivod, anchor, s.name + ' 委員'); var el3 = anchor && document.getElementById(anchor); if (el3) el3.scrollIntoView({ block: 'center' }); } return; }
     if (ds.play !== undefined) {
       e.preventDefault(); document.body.classList.remove('mtoc');
       // 左側目錄的項目：影片跳過去，逐字稿也捲到那段
@@ -361,7 +349,7 @@
   });
   document.addEventListener('change', function (e) {
     var bar = e.target.closest('[data-filter]'); if (bar) applyFilter(bar.dataset.filter);
-    if (e.target.matches('[data-spot]')) { spot = e.target.value || null; renderBar(); }
+    if (e.target.matches('[data-autoscroll]')) { autoScroll = e.target.checked; try { localStorage.setItem('lymeet-autoscroll', autoScroll ? '1' : '0'); } catch (e2) {} if (autoScroll && lastHl) lastHl.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
     if (e.target.matches('[data-tocorg]')) { var o = e.target.value; $$('.toc li[data-org]').forEach(function (li) { li.hidden = !!o && li.dataset.org !== o && !(li.dataset.org === '' && false); }); }
   });
   document.addEventListener('keydown', function (e) {
