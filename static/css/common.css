@@ -596,3 +596,5 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
 .vresult{font-weight:700}
 .vprops{font-size:.9375rem}
 .tx .pcards{margin:10px 0}
+.pcard.agenda .ptitle{font-weight:600}
+.plinks{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}

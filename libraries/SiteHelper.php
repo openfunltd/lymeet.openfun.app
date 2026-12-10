@@ -266,6 +266,98 @@ class SiteHelper
         return [trim(implode("\n", array_slice($lines, 0, $head))), $h, trim(implode("\n", array_slice($lines, $sign + 1)))];
     }
 
+    /**
+     * 院會報告事項的議程項目（「一、…請審議案。」＋「議事處意見：…」）。優先用 LYAPI 的「議程項目」（有對到的議案編號），
+     * 沒有的話（v2 還沒有這欄、舊資料）自己從內文拆，只是沒有議案連結。回傳 [[起始行, 結束行, 卡片 HTML], …]
+     */
+    public static function agendaItemCards($b)
+    {
+        $items = [];
+        foreach ((array)($b->議程項目 ?? []) as $it) {
+            $items[] = ['no' => $it->序號 ?? null, 'text' => $it->案由 ?? '', 'opinion' => $it->議事處意見 ?? '',
+                'bills' => array_values(array_filter((array)($it->議案編號 ?? []))), 'types' => array_values((array)($it->議案類別 ?? [])),
+                'from' => intval($it->起始行 ?? 0), 'to' => intval($it->結束行 ?? 0)];
+        }
+        if (!$items and preg_match('#議事處意見#u', (string)($b->內文 ?? ''))) {
+            $lines = explode("\n", (string)$b->內文);
+            for ($i = 0; $i < count($lines); $i++) {
+                if (!preg_match('#^\s*(?:項目：)?([一二三四五六七八九十百○零]+)、(.+)$#u', $lines[$i], $m)) continue;
+                $body = trim($m[2]);
+                for ($j = $i + 1; $j < min($i + 4, count($lines)); $j++) {
+                    $l = trim($lines[$j]);
+                    if (preg_match('#^議事處意見[：:](.*)$#u', $l, $o)) {
+                        $items[] = ['no' => $m[1], 'text' => $body, 'opinion' => trim($o[1]), 'bills' => [], 'types' => [], 'from' => $i, 'to' => $j];
+                        $i = $j;
+                        continue 2;
+                    }
+                    if (preg_match('#^(?:項目：)?[一二三四五六七八九十百○零]+、#u', $l)) break;
+                    $body .= $l;
+                }
+            }
+        }
+        $out = [];
+        foreach ($items as $it) {
+            $no = is_numeric($it['no']) ? self::cnNum(intval($it['no'])) : $it['no'];
+            $h = '<div class="pcard agenda">';
+            $h .= '<div class="ptitle">' . ($no ? self::e($no) . '、' : '') . self::e($it['text']) . '</div>';
+            if ($it['opinion'] !== '') $h .= '<div class="pbody"><span class="pk">議事處意見</span>' . self::e($it['opinion']) . '</div>';
+            if ($it['bills']) {
+                $multi = count($it['bills']) > 1;
+                $h .= '<div class="plinks">';
+                foreach ($it['bills'] as $k => $bill) {
+                    $bn = rawurlencode($bill);
+                    $sfx = $multi ? '（' . ($k + 1) . '）' : '';
+                    $h .= '<a class="act" href="https://ppg.ly.gov.tw/ppg/bills/' . $bn . '/details" target="_blank" rel="noopener">議事暨公報資訊網' . $sfx . ' ↗</a>';
+                    if (($it['types'][$k] ?? null) === '法律案') $h .= '<a class="act" href="https://lawtrace.tw/law/compare?source=bill:' . $bn . '" target="_blank" rel="noopener">法律條文對照（LawTrace）' . $sfx . ' ↗</a>';
+                }
+                $h .= '</div>';
+            }
+            $out[] = [$it['from'], $it['to'], $h . '</div>'];
+        }
+        return $out;
+    }
+
+    /** 內文某幾行換成卡片（連續的卡片包在同一個 .pcards），其餘照原文斷行 */
+    public static function textWithCards($text, array $cards)
+    {
+        $lines = explode("\n", (string)$text);
+        usort($cards, fn($a, $b) => $a[0] - $b[0]);
+        $h = '';
+        $buf = [];
+        $open = false;
+        $flush = function () use (&$buf, &$h) {
+            $t = trim(implode("\n", $buf));
+            if ($t !== '') $h .= '<div>' . nl2br(self::e($t)) . '</div>';
+            $buf = [];
+        };
+        $i = 0;
+        foreach ($cards as [$from, $to, $card]) {
+            if ($from < $i) continue;
+            $gap = array_slice($lines, $i, $from - $i);
+            if (trim(implode('', $gap)) !== '') {
+                if ($open) { $h .= '</div>'; $open = false; }
+                $buf = $gap;
+                $flush();
+            }
+            if (!$open) { $h .= '<div class="pcards">'; $open = true; }
+            $h .= $card;
+            $i = $to + 1;
+        }
+        if ($open) $h .= '</div>';
+        $buf = array_slice($lines, $i);
+        $flush();
+        return $h;
+    }
+
+    public static function cnNum($n)
+    {
+        $d = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+        if ($n <= 0) return (string)$n;
+        if ($n < 10) return $d[$n];
+        if ($n < 100) return ($n >= 20 ? $d[intdiv($n, 10)] : '') . '十' . $d[$n % 10];
+        return $d[intdiv($n, 100)] . '百' . ($n % 100 ? ($n % 100 < 10 ? '零' . $d[$n % 100] : ($n % 100 < 20 ? '一' : '') . self::cnNum($n % 100)) : '');
+    }
+
     /** 只有黨徽（沒有黨徽的政黨用小圓點），title 放政黨全名 */
     public static function partyIcon($full)
     {
