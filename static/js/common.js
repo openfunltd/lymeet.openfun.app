@@ -60,9 +60,9 @@
     var fd = $('[data-fd]', bar), days = fd ? +fd.value || 0 : 0;
     var kb = $('[data-fk][aria-pressed="true"]', bar), fk = kb ? kb.dataset.fk : '';
     var fms = $$('[data-fm][aria-pressed="true"]', bar).map(function (b) { return b.dataset.fm; });
-    $$('[data-fk][data-kt]', bar).forEach(function (b) { b.hidden = !!t && kindsOfType(bar, t).indexOf(b.dataset.fk) < 0; });
+    $$('[data-fk][data-kt]', bar).forEach(function (b) { b.hidden = !!t && b.dataset.kt !== t; });
     var kr = $('.kindrow', bar);
-    if (kr) { kr.hidden = !t || kindsOfType(bar, t).length < 1; var kl = $('.kl', kr); if (kl) kl.textContent = t === '黨團協商' ? '誰主持' : '在做什麼'; }
+    if (kr) { kr.hidden = !t || kindsOfType(bar, t).length < 2; var kl = $('.kl', kr); if (kl) kl.textContent = t === '黨團協商' ? '誰主持' : '在做什麼'; }
     var mr = $('.mrow', bar);
     if (mr) { mr.hidden = !!t && t !== '院會'; if (mr.hidden) { $$('[data-fm]', mr).forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); fms = []; } }
     var today = todayStr(), cut = days ? addDays(today, -days) : '';

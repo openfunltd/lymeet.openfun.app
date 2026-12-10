@@ -198,7 +198,7 @@ class SiteHelper
     {
         $t = '';
         if (in_array($m->type, ['委員會', '聯席會議', '全院委員會'])) {
-            $t = implode('、', $m->kinds ?? []);
+            $t = implode('、', array_diff($m->kinds ?? [], ['其他']));
         } elseif ($m->type === '院會') {
             $t = implode('、', self::marksOf($m));
         }

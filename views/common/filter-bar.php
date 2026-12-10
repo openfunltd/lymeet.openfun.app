@@ -11,7 +11,7 @@ $has_marks = false;
 foreach ($meets as $m) {
     $types[$m->type] = true;
     foreach ($m->kinds ?? [] as $k) {
-        $kinds[$k] = $m->type;
+        $kinds[$k][$m->type] = true;
     }
     if (SiteHelper::markKeys($m)) {
         $has_marks = true;
@@ -19,15 +19,17 @@ foreach ($meets as $m) {
 }
 $types = array_values(array_filter(MeetHelper::TYPE_ORDER, fn($t) => isset($types[$t])));
 $kind_rows = [];
-foreach (MeetHelper::KINDS as $k) {
-    if (isset($kinds[$k])) {
-        $kind_rows[] = [$kinds[$k], $k];
+foreach ($types as $t) {
+    foreach (MeetHelper::KINDS as $k) {
+        if (isset($kinds[$k][$t])) {
+            $kind_rows[] = [$t, $k];
+        }
     }
 }
 ?>
 <div class="filters" data-filter="<?= $this->escape($id) ?>"><span class="muted">會議種類</span>
   <span class="chiprow"><button type="button" class="chip btn" aria-pressed="true" data-ft="">全部</button><?php if (count($types) > 1) { foreach ($types as $t) { ?><button type="button" class="chip btn" aria-pressed="false" data-ft="<?= $this->escape($t) ?>"><?= $this->escape($t) ?></button><?php } } ?></span>
-  <?php if (count($kind_rows) > 1) { ?>
+  <?php if ($kind_rows) { ?>
   <div class="filters kindrow" hidden style="width:100%;margin:0"><span class="muted kl">在做什麼</span><button type="button" class="chip btn" aria-pressed="true" data-fk="">全部</button><?php foreach ($kind_rows as [$t, $k]) { ?><button type="button" class="chip btn" aria-pressed="false" data-fk="<?= $this->escape($k) ?>" data-kt="<?= $this->escape($t) ?>"><?= $this->escape($k) ?></button><?php } ?></div>
   <?php } ?>
   <div class="filters frow" style="width:100%;margin:0">
