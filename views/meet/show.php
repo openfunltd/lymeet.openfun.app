@@ -172,7 +172,7 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
 <?php } elseif (!$hasText) { ?>
   <?php if ($m->status === 'processing' and $m->is_live) { ?><div class="livecta"><a href="<?= $e($ivodLive) ?>" target="_blank" rel="noopener"><span class="dot" aria-hidden="true"></span>到立法院 IVOD 看直播 ↗</a></div><?php } ?>
   <?php if ($day and !$hasVid and $day < date('Y-m-d')) { ?>
-  <div class="empty"><h3>這天沒有影片，也沒有公報紀錄</h3><p class="muted">議程排了這天，但立法院沒有這天的影片，公報也沒有這天的會議紀錄，可能當天沒有開會，或是併到其他天。請看其他天的紀錄。</p></div>
+  <div class="empty"><h3>這天沒有影片，也沒有公報紀錄</h3></div>
   <?php } elseif ($m->status === 'scheduled') { ?>
   <div class="empty"><h3>這場會議還沒開始</h3><p class="muted">開會且整場轉錄完成後，AI 轉錄稿會放在這裡。</p></div>
   <?php } elseif ($m->status === 'processing') { ?>
