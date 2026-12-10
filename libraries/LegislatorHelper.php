@@ -8,6 +8,19 @@ class LegislatorHelper
     const YEARS = [11 => '2024–2028', 10 => '2020–2024', 9 => '2016–2020', 8 => '2012–2016'];
 
     /** 某屆全部立委（含離職、遞補） */
+    /** 某一天在任的立委（照 listTerm 的順序）：到職日 <= 那天，而且沒離職或離職日在那天之後 */
+    public static function servingOn($term, $date)
+    {
+        $d = str_replace('-', '/', substr((string)$date, 0, 10));
+        $out = [];
+        foreach (self::listTerm($term) as $name => $p) {
+            if ($p['startDate'] !== '' and $p['startDate'] > $d) continue;
+            if ($p['leftDate'] !== '' and $p['leftDate'] <= $d) continue;
+            $out[] = $name;
+        }
+        return $out;
+    }
+
     public static function listTerm($term)
     {
         static $cache = [];
@@ -33,6 +46,7 @@ class LegislatorHelper
                 'sessions' => self::committeesBySession((array)($l->委員會 ?? [])),
                 'left' => ($l->是否離職 ?? '') === '是',
                 'leftDate' => trim($l->離職日期 ?? ''),
+                'startDate' => trim($l->到職日 ?? ''),
                 'leftReason' => trim($l->離職原因 ?? ''),
                 'photo' => $l->照片位址 ?? null,
                 'count' => 0,

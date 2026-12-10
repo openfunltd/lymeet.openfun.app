@@ -125,6 +125,157 @@ class SiteHelper
     }
 
     /** 黨籍標籤：政黨 logo＋黨名；沒有 logo 的用灰點 */
+    /**
+     * 提案人／連署人一行拆成人名：去掉空白後用這屆立委名單由長到短比對（名字中間常有全形空白，如「范　雲」），
+     * 「XX立法院黨團」整段當黨團。回傳 HTML，每個人前面放黨徽；對不到的字照原樣留著。
+     */
+    public static function peopleLine($str, array $parties, &$unmatched = null)
+    {
+        $unmatched = 0;
+        static $idx = null, $idxFor = null;
+        if ($idxFor !== $parties) {
+            $idx = [];
+            foreach ($parties as $n => $p) {
+                $idx[preg_replace('#[\s　]+#u', '', $n)] = $n;
+            }
+            uksort($idx, fn($a, $b) => mb_strlen($b) - mb_strlen($a));
+            $idxFor = $parties;
+        }
+        $rest = preg_replace('#[\s　‧．]+#u', '', (string)$str);
+        $out = [];
+        $junk = '';
+        while ($rest !== '') {
+            if (preg_match('#^(.{2,8}?)立法院黨團#u', $rest, $m)) {
+                if ($junk !== '') { $out[] = self::e($junk); $junk = ''; }
+                $full = $m[1];
+                $out[] = '<span class="vname">' . self::partyIcon($full) . self::e($m[0]) . '</span>' . "\x01";   // 黨團後面接的是代表人，不用頓號
+                $rest = substr($rest, strlen($m[0]));
+                continue;
+            }
+            foreach ($idx as $k => $n) {
+                if (strpos($rest, $k) === 0) {
+                    if ($junk !== '') { $out[] = self::e($junk); $junk = ''; }
+                    $out[] = '<span class="vname">' . self::partyIcon($parties[$n]) . '<a class="linkish" href="/legislator/' . rawurlencode($n) . '">' . self::e($n) . '</a></span>';
+                    $rest = substr($rest, strlen($k));
+                    continue 2;
+                }
+            }
+            $junk .= mb_substr($rest, 0, 1);
+            $rest = mb_substr($rest, 1);
+        }
+        if ($junk !== '') { $out[] = self::e($junk); }
+        $unmatched = mb_strlen(implode('', array_filter($out, fn($x) => strpos($x, '<span class="vname">') !== 0)));
+        return str_replace(["\x01、", "\x01"], [' ', ''], implode('、', $out));
+    }
+
+    /**
+     * 公報裡宣讀的提案（「XX黨團提案：／案由：…／提案人：…／連署人：…」，一段常包好幾案）拆成一案一張卡片。
+     * 每個「案由」開一張；案由前一兩行短標題（「民進黨黨團提案：」「院會提案」）當卡片標題。
+     * 有任何一案找不到提案人／連署人就回 null，照原文顯示。
+     * 回傳 ['html' => …, 'cards' => [['id' => 卡片 id, 'title' => 卡片標題], …]]；卡片 id 是 {$id_prefix}-p{序號}，給表決結果連回來。
+     */
+    public static function proposalCards($text, array $parties, $id_prefix = 'prop')
+    {
+        $lines = array_values(array_filter(array_map('trim', preg_split("#\n#u", (string)$text)), fn($l) => $l !== ''));
+        $starts = [];
+        foreach ($lines as $i => $l) {
+            if (preg_match('#^案\s*由[：:]#u', $l)) $starts[] = $i;
+        }
+        if (!$starts) return null;
+        $isPeople = fn($l) => (bool)preg_match('#^(提案人|連署人)[：:]#u', $l);
+        $isHead = fn($l) => mb_strlen($l) <= 30 and mb_strpos($l, '。') === false and !preg_match('#^(提案人|連署人)[：:]#u', $l);
+        // 每張卡片從哪一行開始：案由往回最多兩行短標題
+        $cardStart = [];
+        $floor = 0;
+        foreach ($starts as $j) {
+            $k = $j;
+            while ($k - 1 >= $floor and $k - 1 >= $j - 2 and $isHead($lines[$k - 1])) $k--;
+            $cardStart[] = $k;
+            $floor = $j + 1;
+        }
+        $h = '';
+        $pre = array_slice($lines, 0, $cardStart[0]);
+        if ($pre) $h .= '<div class="pintro">' . implode('<br>', array_map([self::class, 'e'], $pre)) . '</div>';
+        $h .= '<div class="pcards">';
+        $cards = [];
+        foreach ($starts as $n => $j) {
+            $end = $cardStart[$n + 1] ?? count($lines);
+            $heads = array_map(fn($l) => rtrim($l, '：:'), array_slice($lines, $cardStart[$n], $j - $cardStart[$n]));
+            $body = [];
+            $people = [];
+            $cur = null;
+            for ($i = $j; $i < $end; $i++) {
+                $l = $lines[$i];
+                if ($isPeople($l)) {
+                    $cur = mb_substr($l, 0, 3);
+                    $people[$cur] = ($people[$cur] ?? '') . preg_replace('#^(提案人|連署人)[：:]#u', '', $l);
+                } elseif ($cur and mb_strpos($l, '：') === false and mb_strpos($l, '。') === false) {
+                    $people[$cur] .= '　' . $l;   // 連署人名單換行
+                } else {
+                    $cur = null;
+                    $body[] = $l;
+                }
+            }
+            if (!$people) return null;
+            $cid = $id_prefix . '-p' . ($n + 1);
+            $cards[] = ['id' => $cid, 'title' => $heads[0] ?? ''];
+            $h .= '<div class="pcard" id="' . self::e($cid) . '">';
+            if ($heads) {
+                $h .= '<div class="ptitle">' . self::e($heads[0]) . '</div>';
+                foreach (array_slice($heads, 1) as $x) $h .= '<div class="psub muted small">' . self::e($x) . '</div>';
+            }
+            foreach ($body as $bi => $l) {
+                if ($bi === 0 and preg_match('#^案\s*由[：:](.*)$#u', $l, $m)) {
+                    $h .= '<div class="preason"><span class="pk">案由</span>' . self::e($m[1]) . '</div>';
+                } else {
+                    $h .= '<div class="pbody">' . self::e($l) . '</div>';
+                }
+            }
+            foreach ($people as $k => $v) {
+                $h .= '<div class="ppl"><span class="pk">' . $k . '</span>' . self::peopleLine($v, $parties) . '</div>';
+            }
+            $h .= '</div>';
+        }
+        return ['html' => $h . '</div>', 'cards' => $cards];
+    }
+
+    /**
+     * 發言裡附的「黨團共識」（一行「黨團共識」／「協商結論」，接著條列，最後一行全是黨團代表人的名字）拆成卡片。
+     * 回傳 [卡片前的文字, 卡片 HTML, 卡片後的文字]；找不到或最後沒有一行全是人名的就回 null。
+     */
+    public static function consensusSplit($text, array $parties)
+    {
+        $lines = preg_split("#\n#u", (string)$text);
+        $head = null;
+        foreach ($lines as $i => $l) {
+            if (preg_match('#^\s*((?:黨團)?(?:共識|協商結論))\s*[：:]?\s*$#u', $l)) { $head = $i; break; }
+        }
+        if (is_null($head)) return null;
+        $sign = null;
+        for ($i = $head + 1; $i < count($lines); $i++) {
+            $l = trim($lines[$i]);
+            if ($l === '') continue;
+            $html = self::peopleLine($l, $parties, $miss);
+            if ($miss === 0 and mb_strlen(preg_replace('#[\s　]+#u', '', $l)) >= 4) { $sign = $i; $signHtml = $html; break; }
+        }
+        if (is_null($sign) or $sign === $head + 1) return null;
+        $items = array_values(array_filter(array_map('trim', array_slice($lines, $head + 1, $sign - $head - 1)), 'strlen'));
+        $h = '<div class="pcards"><div class="pcard"><div class="ptitle">' . self::e(trim($lines[$head], " 　：:")) . '</div>';
+        foreach ($items as $l) $h .= '<div class="pbody">' . self::e($l) . '</div>';
+        $h .= '<div class="ppl"><span class="pk">黨團代表</span>' . $signHtml . '</div></div></div>';
+        return [trim(implode("\n", array_slice($lines, 0, $head))), $h, trim(implode("\n", array_slice($lines, $sign + 1)))];
+    }
+
+    /** 只有黨徽（沒有黨徽的政黨用小圓點），title 放政黨全名 */
+    public static function partyIcon($full)
+    {
+        $full = trim((string)$full) ?: '無黨籍';
+        if (in_array($full, self::PARTY_LOGO)) {
+            return sprintf('<img class="picon" src="/static/img/party/%s.svg" alt="%s" title="%s" width="16" height="16">', rawurlencode($full), self::e(self::partyShort($full)), self::e($full));
+        }
+        return sprintf('<i class="picon" title="%s" style="background:%s"></i>', self::e($full), self::PARTY_COLOR[self::partyShort($full)] ?? '#8a8a8a');
+    }
+
     public static function partyChip($full)
     {
         $full = trim((string)$full) ?: '無黨籍';
@@ -135,6 +286,57 @@ class SiteHelper
             $icon = sprintf('<i style="background:%s"></i>', self::PARTY_COLOR[$short] ?? '#8a8a8a');
         }
         return sprintf('<span class="pchip" title="%s">%s%s</span>', self::e($full), $icon, self::e($short));
+    }
+
+    /**
+     * 公報記名表決的結構化區塊：議題、型態與時間、贊成／反對／棄權各列名單（照公報順序，名字前放黨徽；不用顏色區分選項，免得被讀成政黨陣營色）
+     * $v 來自 LYAPI /votes；$parties 姓名 → 政黨全名
+     */
+    public static function voteBlock($v, array $parties, array $serving = [], $result = null, array $props = [])
+    {
+        $e = [self::class, 'e'];
+        $sq = fn($x) => trim(preg_replace('#[\s　]+#u', ' ', (string)$x));
+        $r = $v->表決結果 ?? null;
+        $cnt = [];
+        foreach (['贊成', '反對', '棄權'] as $k) {
+            $cnt[$k] = intval($r->{$k . '人數'} ?? count((array)($v->{$k} ?? [])));
+        }
+        $time = preg_replace('#^(中華民國)?\d+年\d+月\d+日\s*#u', '', $sq($v->表決時間 ?? ''));
+        $h = '<div class="vote">';
+        $h .= '<div class="vtopic">' . $e($sq($v->表決議題 ?? '')) . '</div>';
+        $h .= '<div class="vmeta muted small">' . $e(implode('・', array_filter([$sq($v->表決型態 ?? ''), $time, isset($r->出席人數) ? '出席 ' . intval($r->出席人數) . ' 人' : '']))) . '</div>';
+        if ($props) {
+            $h .= '<div class="vprops"><span class="pk">提案</span>' . implode('、', array_map(fn($c) => '<a class="linkish" href="#' . $e($c['id']) . '" data-jump="' . $e($c['id']) . '">' . $e($c['title'] ?: '提案') . ' ↑</a>', $props)) . '</div>';
+        }
+        if ($result) {
+            $h .= '<div class="vresult"><span class="pk">結果</span>' . $e($result) . '</div>';
+        }
+        $h .= '<div class="vopts">';
+        foreach (['贊成', '反對', '棄權'] as $k) {
+            $h .= '<div class="vopt"><div class="vk">' . $k . ' ' . $cnt[$k] . ' 人</div>';
+            $names = (array)($v->{$k} ?? []);
+            if ($names) {
+                // 照公報名單原本的順序，每個名字前面放黨徽
+                $h .= '<div class="vnames">' . implode('、', array_map(function ($n) use ($parties, $e) {
+                    $pty = $parties[$n] ?? null;
+                    $icon = $pty ? self::partyIcon($pty) : '';
+                    $name = $pty ? '<a class="linkish" href="/legislator/' . rawurlencode($n) . '">' . $e($n) . '</a>' : $e($n);
+                    return '<span class="vname">' . $icon . $name . '</span>';
+                }, $names)) . '</div>';
+            }
+            $h .= '</div>';
+        }
+        // 未投票：那天在任、但不在贊成／反對／棄權名單裡的立委（沒出席、出席沒按、或擔任主席）
+        if ($serving) {
+            $voted = array_flip(array_merge((array)($v->贊成 ?? []), (array)($v->反對 ?? []), (array)($v->棄權 ?? [])));
+            $miss = array_values(array_filter($serving, fn($n) => !isset($voted[$n])));
+            $h .= '<div class="vopt"><div class="vk">未投票 ' . count($miss) . ' 人<span class="muted small" style="font-weight:400">（那天在任 ' . count($serving) . ' 人中，不在上面名單的；包含未出席、出席未投票、擔任主席）</span></div>';
+            if ($miss) {
+                $h .= '<div class="vnames">' . implode('、', array_map(fn($n) => '<span class="vname">' . self::partyIcon($parties[$n] ?? '') . '<a class="linkish" href="/legislator/' . rawurlencode($n) . '">' . $e($n) . '</a></span>', $miss)) . '</div>';
+            }
+            $h .= '</div>';
+        }
+        return $h . '</div></div>';
     }
 
     /** 資料狀態標籤（一筆會議只有這一個標籤） */

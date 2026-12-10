@@ -322,6 +322,7 @@ if ($units) {
     $prev_speaker = null;
     $open = false;
     $secIndex = 0;
+    $propSeen = []; // 這頁已經顯示的提案卡片（id、標題、在第幾段），給表決結果連回去
     $readOpen = false; // 宣讀內容（議事錄、協商結論、宣讀的提案…）收合區塊
     $gblocks = array_values($g['blocks']);
     $srcs = MeetHelper::speechSources($this->pdfs, $gblocks);
@@ -377,6 +378,24 @@ if ($units) {
         $title = $role === '委員' ? '委員' : ($b->發言者職稱 ?? '');
         $text = $b->內文;
         $read = (!$isRec and !$readOpen) ? MeetHelper::readoutSplit($gblocks, $bi, $g['starts']) : null;
+        if ($read and $read['rest'] === '') {
+            // 宣讀的全是提案、都拆得成卡片的話，就不收進「宣讀內容」，直接把卡片攤開
+            $allProps = false;
+            for ($rj = $bi + 1; $rj < count($gblocks); $rj++) {
+                $rb = $gblocks[$rj];
+                if (!empty($g['starts'][$rb->發言編號]) or !MeetHelper::isReadoutBlock($rb) or $rb->文件編號 !== $b->文件編號) break;
+                $rt = (string)($rb->內文 ?? '');
+                if (($rb->區塊種類 ?? '') !== '附件' or mb_strlen($rt) > MeetController::LAZY_CHARS or !SiteHelper::proposalCards($rt, $parties)) { $allProps = false; break; }
+                $allProps = true;
+            }
+            if ($allProps) $read = null;
+        }
+        $vote = $kind === '宣讀表決' ? ($g['votes'][$b->文件編號 . '|' . ($b->段落行號 ?? '')] ?? null) : null;
+        $props = ($kind === '附件' and !$read and mb_strlen($text) <= MeetController::LAZY_CHARS) ? SiteHelper::proposalCards($text, $parties, $b->發言編號) : null;
+        if ($props) {
+            foreach ($props['cards'] as $pc) { $propSeen[] = $pc + ['sec' => $secIndex, 'doc' => $b->文件編號]; }
+            $props = $props['html'];
+        }
         if ($read) {
             $text = $read['before'];
         }
@@ -387,9 +406,36 @@ if ($units) {
         $imgs = SiteHelper::gazetteImages((array)($b->圖片 ?? []));
         ?>
         <div class="<?= $cls ?>" id="<?= $e($b->發言編號) ?>" data-key="<?= $e($b->發言編號) ?>" data-who="<?= $e($isRec ? '會議紀錄' : ($isChair ? '主席' : $speaker . ($title ? ' ' . ($b->發言者機關 ?? '') . $title : ''))) ?>" data-spk="<?= $e($isRec ? '會議紀錄' : ($isChair ? '主席' : ($role === '委員' ? $speaker . ' 委員' : $speaker . ($title ? ' ' . $title : '')))) ?>" <?= $t ? 'data-t="' . intval($t['start']) . '" data-ivod="' . intval($t['ivod']) . '" data-est="' . ($t['estimated'] ? '1' : '0') . '"' : '' ?>>
-          <div class="who"><?php if (!$isRec and isset($photos[$speaker]) and ($role === '委員' or $isChair)) { echo SiteHelper::avatar($photos[$speaker]); } ?><?php if ($isRec) { ?><?= Glossary::term('紀錄文字', 'rec') ?><?= $kind === '附件' ? '<span class="role">附件' . ($speaker ? '：' . $e($speaker) : '') . '</span>' : '' ?><?php } elseif ($isChair) { ?><span class="chairname">主席</span><?php } elseif ($role === '委員') { ?><a class="linkish" href="/legislator/<?= rawurlencode($speaker) ?>"><?= $e($speaker) ?> 委員</a><span class="role">立委<?= isset($parties[$speaker]) ? '・' . $e(SiteHelper::partyShort($parties[$speaker])) : '' ?></span><?php } else { ?><span><?= $e($speaker) ?><?= $title ? ' ' . $e($title) : '' ?></span><?php if (!empty($b->發言者機關)) { ?><span class="role"><?= $e($b->發言者機關) ?></span><?php } elseif ($title) { ?><span class="role"><?= $e($role ?: '官員') ?></span><?php } ?><?php } ?><?php if ($t) { $clk = SiteHelper::clockAt($vstart[intval($t['ivod'])] ?? null, $t['start']); ?><div class="btime mono" title="影片 <?= SiteHelper::fmtSec($t['start']) ?>"><?= $t['estimated'] ? '約 ' : '' ?><?= $clk ?? SiteHelper::fmtSec($t['start']) ?><button type="button" class="bplay" data-play="<?= intval($t['start']) ?>" data-ivod="<?= intval($t['ivod']) ?>" data-label="<?= $e($isRec ? '會議紀錄' : ($isChair ? '主席' : $speaker)) ?>" aria-label="從這裡播放影片" title="從這裡播放影片">▶</button></div><?php } ?></div>
-          <?php if ($lazy) { ?><details class="tx long"><summary><?= $e(mb_substr(preg_replace('#\s+#u', ' ', $text), 0, 120)) ?>…<span class="muted">（<?= mb_strlen($text) ?> 字，展開）</span></summary><div class="lazybody muted" data-src="<?= $e($lazyUrl) ?>">載入中…</div><?= $read ? '' : $imgs ?></details>
+          <div class="who"><?php if (!$isRec and isset($photos[$speaker]) and ($role === '委員' or $isChair)) { echo SiteHelper::avatar($photos[$speaker]); } ?><?php if ($kind === '宣讀表決') { ?><span class="vlabel">表決結果</span><?php } elseif ($props) { ?><span class="vlabel">提案</span><?php } elseif ($isRec) { ?><?= Glossary::term('紀錄文字', 'rec') ?><?= $kind === '附件' ? '<span class="role">附件' . ($speaker ? '：' . $e($speaker) : '') . '</span>' : '' ?><?php } elseif ($isChair) { ?><span class="chairname">主席</span><?php } elseif ($role === '委員') { ?><a class="linkish" href="/legislator/<?= rawurlencode($speaker) ?>"><?= $e($speaker) ?> 委員</a><span class="role">立委<?= isset($parties[$speaker]) ? '・' . $e(SiteHelper::partyShort($parties[$speaker])) : '' ?></span><?php } else { ?><span><?= $e($speaker) ?><?= $title ? ' ' . $e($title) : '' ?></span><?php if (!empty($b->發言者機關)) { ?><span class="role"><?= $e($b->發言者機關) ?></span><?php } elseif ($title) { ?><span class="role"><?= $e($role ?: '官員') ?></span><?php } ?><?php } ?><?php if ($t) { $clk = SiteHelper::clockAt($vstart[intval($t['ivod'])] ?? null, $t['start']); ?><div class="btime mono" title="影片 <?= SiteHelper::fmtSec($t['start']) ?>"><?= $t['estimated'] ? '約 ' : '' ?><?= $clk ?? SiteHelper::fmtSec($t['start']) ?><button type="button" class="bplay" data-play="<?= intval($t['start']) ?>" data-ivod="<?= intval($t['ivod']) ?>" data-label="<?= $e($isRec ? '會議紀錄' : ($isChair ? '主席' : $speaker)) ?>" aria-label="從這裡播放影片" title="從這裡播放影片">▶</button></div><?php } ?></div>
+          <?php if ($vote) {
+            // 結果照主席宣布的那句（「贊成者少數，民進黨黨團提議不通過」），不自己判斷門檻
+            $vres = null;
+            // 公報裡主席宣布結果常在名單前面一則，前後各找三則，近的優先
+            foreach ([-1, 1, -2, 2, -3, 3] as $vd) {
+                $vi = $bi + $vd;
+                if ($vi < 0 or $vi >= count($gblocks) or (($gblocks[$vi]->區塊種類 ?? '') === '宣讀表決')) continue;
+                if (preg_match('#表決結果[：:][^。]*?[，,]\s*(贊成者[^，,。]*[，,][^。]*?(?:通過|否決))#u', (string)($gblocks[$vi]->內文 ?? ''), $vm)) {
+                    // 主席那句有報贊成人數的話，要跟這份名單一樣，免得抓到隔壁那次表決
+                    if (preg_match('#贊成(\d+)位#u', $vm[0], $vy) and intval($vy[1]) !== intval($vote->表決結果->贊成人數 ?? -1)) continue;
+                    $vres = $vm[1]; break;
+                }
+            }
+            try { $vserv = LegislatorHelper::servingOn($m->term ?: MeetHelper::defaultTerm(), $b->日期 ?? ''); } catch (Exception $ex) { $vserv = []; }
+            // 提案卡片標題開頭的「XX黨團」有出現在表決議題裡，就連回去（同一段、同一份公報，近的優先；照議題裡出現的順序）
+            $vtopic = preg_replace('#[\s　]+#u', '', (string)($vote->表決議題 ?? ''));
+            $vlinks = [];
+            foreach (array_reverse($propSeen) as $pc) {
+                if ($pc['sec'] !== $secIndex or $pc['doc'] !== $b->文件編號 or !preg_match('#^(.+?黨團)#u', $pc['title'], $vcm)) continue;
+                $vpos = mb_strpos($vtopic, $vcm[1]);
+                if ($vpos === false or isset($vlinks[$vcm[1]])) continue;
+                $vlinks[$vcm[1]] = $pc + ['pos' => $vpos];
+            }
+            uasort($vlinks, fn($x, $y) => $x['pos'] - $y['pos']);
+          ?><div class="tx"><?= SiteHelper::voteBlock($vote, $parties, $vserv, $vres, array_values($vlinks)) ?></div>
+          <?php } elseif ($props) { ?><div class="tx"><?= $props ?><?= $imgs ?></div>
+          <?php } elseif ($lazy) { ?><details class="tx long"><summary><?= $e(mb_substr(preg_replace('#\s+#u', ' ', $text), 0, 120)) ?>…<span class="muted">（<?= mb_strlen($text) ?> 字，展開）</span></summary><div class="lazybody muted" data-src="<?= $e($lazyUrl) ?>">載入中…</div><?= $read ? '' : $imgs ?></details>
           <?php } elseif ($textLong) { ?><details class="tx long"><summary><?= $e(mb_substr(preg_replace('#\s+#u', ' ', $text), 0, 120)) ?>…<span class="muted">（<?= mb_strlen($text) ?> 字，展開）</span></summary><?= nl2br($e($text)) ?><?= $read ? '' : $imgs ?></details>
+          <?php } elseif ($cons = SiteHelper::consensusSplit($text, $parties)) { ?><div class="tx"><?= nl2br($e($cons[0])) ?><?= $cons[1] ?><?= $cons[2] !== '' ? nl2br($e($cons[2])) : '' ?><?= $read ? '' : $imgs ?></div>
           <?php } else { ?><div class="tx"><?= nl2br($e($text)) ?><?= $read ? '' : $imgs ?></div><?php } ?>
           <div class="acts"><?php if (!$isRec) { ?><button type="button" class="act primary" data-quote="<?= $e($b->發言編號) ?>">引用這段</button><?php } ?><?php $src = $srcs[$b->發言編號] ?? null; if ($src) { ?><a class="act src" href="<?= $e($src['url']) ?>" target="_blank" rel="noopener" title="<?= $e('出自公報 ' . $src['vol'] . ($src['pages'] ? ' 第 ' . $src['pages'] . ' 頁' : '') . ($src['name'] ? '「' . $src['name'] . '」' : '') . '（開啟 PDF）') ?>"><?= empty($src['exact']) ? '公報 ' . $e(preg_replace('#^.*期#u', '', $src['vol'])) : '公報' ?><?= $src['pages'] ? ' 第 ' . $e($src['pages']) . ' 頁' : '' ?> ↗</a><?php } ?></div>
         </div>

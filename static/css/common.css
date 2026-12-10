@@ -574,3 +574,25 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
 .gzimgs>summary{cursor:pointer;color:var(--muted,#666);font-size:.9em}
 .gzimgrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .gzimg img{display:block;border:1px solid #ddd;border-radius:4px;background:#fff;height:auto;max-width:150px}
+
+/* 公報記名表決 */
+.vlabel{font-weight:700;color:var(--ink)}
+.vote{border:1px solid var(--line-strong);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+.vtopic{font-weight:700}
+.vopts{display:flex;flex-direction:column;gap:10px}
+.vk{font-weight:700}
+.vnames{font-size:.9375rem;line-height:1.9}
+.vname{white-space:nowrap}
+.vname .picon{width:16px;height:16px;object-fit:contain;vertical-align:-2px;margin-right:3px}
+.vname i.picon{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:1px;margin:0 4px 0 2px}
+/* 公報宣讀的提案：一案一張卡片 */
+.pcards{display:flex;flex-direction:column;gap:10px}
+.pcard{scroll-margin-top:150px;border:1px solid var(--line-strong);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
+.ptitle{font-weight:700}
+.pk{display:inline-block;min-width:4.5em;margin-right:8px;color:var(--muted);font-size:.875rem}
+.preason .pk,.ppl .pk{font-weight:700}
+.ppl{font-size:.9375rem;line-height:1.9}
+.pintro{margin-bottom:8px}
+.vresult{font-weight:700}
+.vprops{font-size:.9375rem}
+.tx .pcards{margin:10px 0}

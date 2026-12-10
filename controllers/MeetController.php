@@ -127,6 +127,7 @@ class MeetController extends MiniEngine_Controller
                     'jump_doc' => ($single and isset($_GET['doc'])) ? $doc_id : null,
                     'blocks' => $blocks,
                     'times' => $times,
+                    'votes' => MeetHelper::gazetteVotes($blocks),
                     'units' => $units,
                     'starts' => MeetHelper::sectionStarts($units, $loaded),
                     'segmented' => count($sections) > 0,
