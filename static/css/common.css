@@ -415,7 +415,8 @@ body.has-bar footer.site{padding-bottom:140px}
 .tfeats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
 .tfeat{border:1.5px solid var(--line-strong);border-radius:8px;padding:10px 12px;background:var(--surface)}
 .tfeat b{color:var(--brand-ink)}.tfeat p{margin:4px 0 0;font-size:.875rem;color:var(--muted)}
-.tcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.tcards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media (max-width:560px){.tcards{grid-template-columns:1fr}}
 .tcard{border:1.5px solid var(--line-strong);border-top:4px solid var(--brand);border-radius:8px;padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
 .tcard .tname b{font-size:1.0625rem}
 .ttitle{font-size:.875rem;color:var(--brand-ink);font-weight:700;margin-top:-4px}
