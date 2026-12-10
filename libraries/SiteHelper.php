@@ -252,4 +252,25 @@ class SiteHelper
         }
         return [$sp, '其他', null];
     }
+
+    /** 公報發言內嵌的圖片（掃描的書面報告、提案單、對照表）：列表放縮圖，點了開原圖；超過 6 張先收合 */
+    public static function gazetteImages(array $imgs)
+    {
+        if (!$imgs) {
+            return '';
+        }
+        $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
+        $out = '';
+        foreach ($imgs as $i => $img) {
+            $w = intval($img->寬 ?? 0);
+            $ht = intval($img->高 ?? 0);
+            $tw = 150;
+            $th = ($w and $ht) ? intval(round($ht * $tw / $w)) : null;
+            $out .= '<a class="gzimg" href="' . $h($img->網址 ?? '') . '" target="_blank" rel="noopener" title="開啟原圖' . ($w ? "（{$w}×{$ht}）" : '') . '"><img src="' . $h(($img->縮圖網址 ?? null) ?: ($img->網址 ?? '')) . '" loading="lazy" width="' . $tw . '"' . ($th ? ' height="' . $th . '"' : '') . ' alt="公報附圖 ' . ($i + 1) . '"></a>';
+        }
+        $n = count($imgs);
+        return $n > 6
+            ? '<details class="gzimgs"><summary>公報附圖 ' . $n . ' 張（展開）</summary><div class="gzimgrow">' . $out . '</div></details>'
+            : '<div class="gzimgs"><div class="gzimgrow">' . $out . '</div></div>';
+    }
 }
