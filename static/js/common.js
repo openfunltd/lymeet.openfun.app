@@ -273,7 +273,29 @@
       document.documentElement.style.setProperty('--atlh', (vis ? atl.offsetHeight : 0) + 'px');
     };
     // 目前單元＝標題已經捲到畫面上方的最後一個段落；單元內進度＝這個單元在頁面上的起點到下一個單元起點之間捲了多少
-    var atlCol = $('.meetgrid > div'), lastP = -1;
+    var atlCol = $('.meetgrid > div'), lastP = -1, lastS = null;
+    // 目前讀到的那則發言（標題列下方 LINE 的位置）：「單元 / 發言者 / 時:分:秒」
+    var spks = $$('.speech[data-key]');
+    var vstart = {};
+    (MEET.videos || []).forEach(function (v) { var m = v.start && String(v.start).match(/T(\d\d):(\d\d):(\d\d)/); if (m) vstart[v.id] = (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]); });
+    var hms = function (sec) { sec = ((sec % 86400) + 86400) % 86400; var p2 = function (n) { return (n < 10 ? '0' : '') + n; }; return p2(Math.floor(sec / 3600)) + ':' + p2(Math.floor(sec / 60) % 60) + ':' + p2(sec % 60); };
+    var curSpeech = function (LINE) {
+      // 二分搜尋最後一則頂端在 LINE 以上的發言；收合中（看不到）的往前找
+      var lo = 0, hi = spks.length - 1, ans = -1;
+      while (lo <= hi) {
+        var mid = (lo + hi) >> 1, r = spks[mid].getBoundingClientRect();
+        if (!r.height) { var j = mid - 1; while (j >= lo && !spks[j].getBoundingClientRect().height) j--; if (j < lo) { lo = mid + 1; continue; } mid = j; r = spks[mid].getBoundingClientRect(); }
+        if (r.top <= LINE) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+      }
+      return ans >= 0 ? spks[ans] : null;
+    };
+    var spkLabel = function (el) {
+      if (!el) return '';
+      var who = el.dataset.spk || el.dataset.who || '';
+      var t = el.dataset.t, iv = el.dataset.ivod, clk = '';
+      if (t != null && t !== '' && vstart[iv] != null) clk = (el.dataset.est === '1' ? '約 ' : '') + hms(vstart[iv] + parseInt(t, 10));
+      return [who, clk].filter(Boolean).join(' / ');
+    };
     var atlTick = function () {
       var LINE = 140, k = -1;
       for (var i = 0; i < amarks.length; i++) { if (amarks[i].el.getBoundingClientRect().top <= LINE) k = i; else break; }
@@ -286,13 +308,15 @@
         p = Math.max(0, Math.min(1, (LINE - top) / Math.max(1, end - top)));
       }
       p = Math.round(p * 100) / 100;
-      if (idx === lastA && p === lastP) return;
-      lastP = p;
+      var sp = curSpeech(LINE);
+      if (idx === lastA && p === lastP && sp === lastS) return;
+      lastP = p; lastS = sp;
       asegs.forEach(function (a, j) { a.style.setProperty('--p', j === idx ? p : (j < idx ? 1 : 0)); });
-      if (idx === lastA) { if (idx >= 0) acur.textContent = asegs[idx].dataset.label + '　' + Math.round(p * 100) + '%'; return; }
+      var label = idx >= 0 ? [asegs[idx].dataset.label, spkLabel(sp)].filter(Boolean).join(' / ') : '';
+      if (idx === lastA) { if (idx >= 0) acur.textContent = label; return; }
       lastA = idx;
       asegs.forEach(function (a, j) { a.classList.toggle('on', j === idx); if (j === idx) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
-      acur.textContent = idx >= 0 ? asegs[idx].dataset.label + '　' + Math.round(p * 100) + '%' : '';
+      acur.textContent = label;
     };
     var atlRaf = 0;
     window.addEventListener('scroll', function () { if (!atlRaf) atlRaf = requestAnimationFrame(function () { atlRaf = 0; atlTick(); }); }, { passive: true });
