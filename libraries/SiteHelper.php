@@ -330,7 +330,7 @@ class SiteHelper
         if ($serving) {
             $voted = array_flip(array_merge((array)($v->贊成 ?? []), (array)($v->反對 ?? []), (array)($v->棄權 ?? [])));
             $miss = array_values(array_filter($serving, fn($n) => !isset($voted[$n])));
-            $h .= '<div class="vopt"><div class="vk">未投票 ' . count($miss) . ' 人<span class="muted small" style="font-weight:400">（那天在任 ' . count($serving) . ' 人中，不在上面名單的；包含未出席、出席未投票、擔任主席）</span></div>';
+            $h .= '<div class="vopt"><div class="vk">未投票 ' . count($miss) . ' 人</div>';
             if ($miss) {
                 $h .= '<div class="vnames">' . implode('、', array_map(fn($n) => '<span class="vname">' . self::partyIcon($parties[$n] ?? '') . '<a class="linkish" href="/legislator/' . rawurlencode($n) . '">' . $e($n) . '</a></span>', $miss)) . '</div>';
             }
