@@ -98,6 +98,13 @@ if ($isGZ and in_array($m->type, ['委員會', '公聽會']) and $g['doc_id']) {
 $bills = $this->bills;
 // 公報會議紀錄開頭（時間、地點、議程、與會人員）：已搬到上方會議資訊，逐字稿就不再顯示這些文件的「標題」區塊
 $day = $this->day;
+// 這天的議事網連結和事由（多天會議每天不同）
+$dayInfo = $m->by_day[$day ?: $m->date] ?? [];
+$ppgUrl = $dayInfo['ppg_url'] ?? $m->ppg_url;
+if ($day and ($dayInfo['subject'] ?? '') !== '') {
+    $m->subject = $dayInfo['subject'];
+}
+$ppgLink = $ppgUrl ? '<span><a class="linkish" href="' . $e($ppgUrl) . '" target="_blank" rel="noopener">議事網 ↗</a></span>' : '';
 $gh = array_values(array_filter($m->gheader ?? [], fn($h) => !$day or ($h->日期 ?? '') === $day));
 // 這天的主席（公報寫「鍾委員佳濱」，拆成姓名）；沒有公報開頭就用會議資料的主席
 $dayChair = $m->chair;
@@ -117,8 +124,8 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
   <?php if ($isGZ and $gzVol) { ?><div class="bigline"><span class="small">公報</span><span class="bignum"><?= $e($gzVol) ?></span><?php if ($wholeMeet and count($g['docs']) > 1) { ?><span class="small muted">共 <?= count($g['docs']) ?> 份文件</span><?php } elseif ($pageText) { ?><span class="small muted">這份文件第 <?= $e($pageText) ?> 頁</span><?php } ?></div>
   <?php } elseif ($isAI) { ?><div class="bigline"><span class="bignum"><?= $e(SiteHelper::hms($this->ai_ivod->開始時間 ?? '')) ?></span></div><?php } ?>
   <?php if ($day) { ?><nav class="daytabs" aria-label="會議日期"><?php foreach ($m->dates as $i => $d) { ?><a class="chip btn <?= $d === $day ? 'on' : '' ?>" aria-pressed="<?= $d === $day ? 'true' : 'false' ?>" href="/meet/<?= rawurlencode($m->id) ?>?date=<?= $e($d) ?>"><?= SiteHelper::fmtFull($d) ?></a><?php } ?></nav>
-  <div class="meta"><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } ?></div>
-  <?php } else { ?><div class="meta"><span><?= implode('、', array_map([SiteHelper::class, 'fmtFull'], $m->dates)) ?></span><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } ?></div><?php } ?>
+  <div class="meta"><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } ?><?= $ppgLink ?></div>
+  <?php } else { ?><div class="meta"><span><?= implode('、', array_map([SiteHelper::class, 'fmtFull'], $m->dates)) ?></span><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } ?><?= $ppgLink ?></div><?php } ?>
   <button type="button" class="minfobtn" data-act="minfo" aria-expanded="false"><span>會議資訊：<?= $e(implode('、', $minfo)) ?></span><span class="mi-o">展開 ▾</span><span class="mi-c">收起 ▴</span></button>
   <div class="ctx">
     <?php if ($gh) { $multi = count($gh) > 1; ?><div class="gzhead"><?php foreach ($gh as $h) {

@@ -310,6 +310,13 @@ class MeetHelper
         // 公報會議紀錄開頭解析出的時間、地點、議程、與會人員（每份公報文件一筆）；只留有內容的
         $o->gheader = array_values(array_filter((array)($m->公報會議資訊 ?? []), fn($h) => !empty($h->時間) or !empty($h->議程) or !empty($h->與會人員)));
         $o->ppg_url = $md0->ppg_url ?? null;
+        // 多天會議每天在議事網是不同的 meetingNo，事由也可能不同：依日期留一份
+        $o->by_day = [];
+        foreach ($md as $d) {
+            if (!empty($d->日期) and !isset($o->by_day[$d->日期])) {
+                $o->by_day[$d->日期] = ['ppg_url' => $d->ppg_url ?? null, 'subject' => trim(str_replace("\r", '', $d->會議事由 ?? ''))];
+            }
+        }
         $committees = self::committees();
         $o->committees = [];
         foreach ((array)($m->委員會代號 ?? []) as $i => $cid) {
