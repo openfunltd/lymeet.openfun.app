@@ -183,7 +183,7 @@ class LawHelper
      * 每組只列三段有會議的步驟：審查會議 → 黨團協商 → 三讀會議（院會二讀、三讀）。
      * 一讀、咨請公布、總統公布不列；三段都沒有會議的組（只有一讀、或 2010 年以前沒有會議資料的版本）不列。
      * 審議中的組只留排進這組會議議程的提案。$meets 回傳卡片上所有會議的資料（會議代碼 => MeetHelper::decorate）。
-     * @return array of ['kind' => 審議中|三讀, 'term', 'date', 'action', 'version_id', 'bills' => [議案編號 => 第一提案人], 'articles' => [條號], 'stages' => [段 => [會議代碼 => 日期]], 'promulgated']
+     * @return array of ['kind' => 審議中|三讀, 'term', 'date', 'action', 'version_id', 'bills' => [議案編號 => 第一提案人], 'signers' => [議案編號 => 提案＋連署人數（「等20人」的 20，黨團、機關為 null）], 'articles' => [條號], 'stages' => [段 => [會議代碼 => 日期]], 'promulgated']
      */
     public static function processes($code, &$meets = [])
     {
@@ -334,6 +334,7 @@ class LawHelper
             }
         }
         $out = array_values($out);
+        self::attachSigners($out);
         self::attachArticles($out);
         // 審議中的在前（依最近一場會議），三讀的依三讀日期新到舊
         $last = fn($p) => max(array_merge([''], ...array_map('array_values', array_values($p['stages']))));
@@ -351,6 +352,33 @@ class LawHelper
     {
         $s = preg_replace('#^本院(委員)?#u', '', trim($s));
         return preg_replace('#等\d+人$#u', '', $s);
+    }
+
+    /** 每件提案的人數：議案的「提案單位/提案委員」（「本院委員張雅琳等20人」）；第一提案人缺的也從這裡補 */
+    protected static function attachSigners(array &$procs)
+    {
+        $nos = [];
+        foreach ($procs as $p) {
+            $nos = array_merge($nos, array_map('strval', array_keys($p['bills'])));
+        }
+        $units = [];
+        foreach (array_chunk(array_values(array_unique($nos)), 100) as $chunk) {
+            $qs = LYAPI::qs(['議案編號' => $chunk, 'limit' => count($chunk), 'output_fields' => ['議案編號', '提案單位/提案委員']]);
+            $res = LYAPI::apiQuery("/bills?{$qs}", '提案的提案人與人數');
+            foreach ((array)($res->bills ?? []) as $b) {
+                $units[(string)$b->議案編號] = trim((string)($b->{'提案單位/提案委員'} ?? ''));
+            }
+        }
+        foreach ($procs as $i => $p) {
+            $procs[$i]['signers'] = [];
+            foreach ($p['bills'] as $no => $who) {
+                $unit = $units[(string)$no] ?? '';
+                $procs[$i]['signers'][$no] = preg_match('#等(\d+)人$#u', $unit, $m) ? intval($m[1]) : null;
+                if ($who === '' and $unit !== '') {
+                    $procs[$i]['bills'][$no] = self::trimProposer($unit);
+                }
+            }
+        }
     }
 
     /**

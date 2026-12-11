@@ -19,7 +19,7 @@ $lt = function ($p) use ($lawtrace, $code) {
     $v = $p['version_id'] ?: ($p['term'] ? "{$code}:{$p['term']}-progress" : null);
     return $v ? '<a class="linkish small lt" href="' . $lawtrace . '?version=' . rawurlencode($v) . '" target="_blank" rel="noopener">LawTrace ↗</a>' : '';
 };
-// 提案人右邊放黨徽：立委依那一屆的黨籍（連到立委頁），黨團依黨團名稱；機關提案不放
+// 提案人右邊放黨徽：立委依那一屆的黨籍，黨團依黨團名稱；機關提案不放
 $partyOf = function ($term) {
     static $maps = [];
     if (!$term) {
@@ -41,28 +41,28 @@ $person = function ($who, $term) use ($partyOf) {
     $map = $partyOf($term);
     if (isset($map[$key])) {
         [$nm, $party] = $map[$key];
-        return '<span class="vname"><a class="linkish" href="/legislator/' . rawurlencode($nm) . '">' . $this->escape($nm) . '</a>' . SiteHelper::partyIcon($party) . '</span>';
+        return $this->escape($nm) . SiteHelper::partyIcon($party);
     }
     if (preg_match('#^(.+?)(立法院)?黨團$#u', $key, $m)) {
         $full = in_array($m[1], SiteHelper::PARTY_LOGO) ? $m[1] : (array_search($m[1], SiteHelper::PARTY_SHORT) ?: null);
         if ($full) {
-            return '<span class="vname">' . $this->escape($who) . SiteHelper::partyIcon($full) . '</span>';
+            return $this->escape($who) . SiteHelper::partyIcon($full);
         }
     }
     return $this->escape($who);
 };
-// 每件提案右邊一個書本圖示，連到 LawTrace 的單一議案頁（條文對照）
-$book = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-$billLink = fn($no) => '<a class="billbook" href="https://lawtrace.tw/law/compare?source=bill:' . rawurlencode($no) . '" target="_blank" rel="noopener" title="在 LawTrace 看這件提案的條文對照" aria-label="在 LawTrace 看這件提案">' . $book . '</a>';
-// 卡片上方：提案（全列，只留第一提案人）、條文（超過 10 條加「…等 X 條」）
-$info = function ($p) use ($person, $billLink) {
+// 卡片上方：提案一件一顆按鈕（第一提案人＋黨徽＋等 N 人 ↗），連到 LawTrace 的單一議案頁（條文對照）；
+// 條文超過 10 條加「…等 X 條」
+$info = function ($p) use ($person) {
     $html = '';
     if ($p['bills']) {
         $items = [];
         foreach ($p['bills'] as $no => $who) {
-            $items[] = '<span class="pbill">' . ($who !== '' ? $person($who, $p['term']) : '（提案人待補）') . $billLink($no) . '</span>';
+            $n = $p['signers'][$no] ?? null;
+            $items[] = '<a class="chip btn pbill" href="https://lawtrace.tw/law/compare?source=bill:' . rawurlencode($no) . '" target="_blank" rel="noopener" title="在 LawTrace 看這件提案的條文對照">'
+                . ($who !== '' ? $person($who, $p['term']) : '（提案人待補）') . ($n ? '等' . $n . '人' : '') . ' ↗</a>';
         }
-        $html .= '<p class="small props"><span class="muted">提案</span> ' . implode('、', $items) . '</p>';
+        $html .= '<div class="props"><span class="muted small">提案</span>' . implode('', $items) . '</div>';
     }
     if ($a = $p['articles']) {
         $s = count($a) > 10 ? implode('、', array_slice($a, 0, 10)) . '…等 ' . count($a) . ' 條' : implode('、', $a);
