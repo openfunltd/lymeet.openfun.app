@@ -10,7 +10,7 @@ class LawController extends MiniEngine_Controller
         $this->view->title = '法律';
     }
 
-    /** /law/{法律編號}?r1=1 */
+    /** /law/{法律編號} */
     public function showAction($code)
     {
         try {
@@ -24,16 +24,14 @@ class LawController extends MiniEngine_Controller
             return $this->noview();
         }
         $name = $law->名稱;
-        $bills = LawHelper::bills($code);
         $this->view->law = $law;
         $this->view->name = $name;
         $this->view->code = $code;
-        $this->view->bills = $bills;
-        $this->view->branches = LawHelper::branches($bills);
-        $this->view->rows = LawHelper::meetsOf($code, $name, $bills);
-        $this->view->r1 = !empty($_GET['r1']);
+        $meets = [];
+        $this->view->processes = LawHelper::processes($code, $meets);
+        $this->view->process_meets = $meets;
         $this->view->nav = 'laws';
         $this->view->title = $name;
-        $this->view->description = "{$name} 在立法院每場會議的討論與修法進度";
+        $this->view->description = "{$name} 的修法進度：審查會議、黨團協商、三讀會議";
     }
 }

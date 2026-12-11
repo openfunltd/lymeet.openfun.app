@@ -386,6 +386,10 @@ body.has-bar footer.site{padding-bottom:140px}
 .branches{display:grid;gap:12px}
 .branch{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;background:var(--surface)}
 .bhead{display:flex;gap:4px 12px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
+.bhead .lt{margin-left:auto;white-space:nowrap}
+.props .vname .picon{margin:0 0 0 3px}
+.props .billbook{display:inline-flex;vertical-align:-2px;margin-left:3px;color:var(--muted)}
+.props .billbook:hover{color:var(--brand)}
 .bsteps{list-style:none;margin:8px 0 0;padding:0}
 .bsteps li{display:grid;grid-template-columns:76px 18px 1fr;gap:0 10px;position:relative}
 .bsteps li::after{content:"";position:absolute;left:94px;top:18px;bottom:-4px;width:2px;background:var(--line-strong)}
