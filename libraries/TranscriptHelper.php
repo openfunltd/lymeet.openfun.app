@@ -31,7 +31,8 @@ class TranscriptHelper
         foreach ($py as $seg) {
             if (!empty($seg->speaker_name) and empty($names[$seg->speaker])) {
                 // 第三個值：聲紋相似度（cosine，-1～1）；Clip 推定的沒有
-                $names[$seg->speaker] = [self::cleanName($seg->speaker_name), self::roleOf($seg->speaker_name, !empty($seg->is_chair)), isset($seg->speaker_score) ? floatval($seg->speaker_score) : null];
+                // 第四、五個值：職稱、機關（lyapi 依會議日期從公報帶出，例：部長／勞動部；舊資料沒有）
+                $names[$seg->speaker] = [self::cleanName($seg->speaker_name), self::roleOf($seg->speaker_name, !empty($seg->is_chair)), isset($seg->speaker_score) ? floatval($seg->speaker_score) : null, $seg->speaker_title ?? null, $seg->speaker_org ?? null];
             }
         }
 
@@ -112,6 +113,8 @@ class TranscriptHelper
                     'name' => $names[$s['speaker']][0] ?? null,
                     'role' => $names[$s['speaker']][1] ?? '待確認',
                     'score' => $names[$s['speaker']][2] ?? null,
+                    'title' => $names[$s['speaker']][3] ?? null,
+                    'org' => $names[$s['speaker']][4] ?? null,
                     'start' => $s['start'],
                     'end' => $s['end'],
                     'anchor' => 'ai-' . intval($ivod->IVOD_ID) . '-' . intval($s['start']),
