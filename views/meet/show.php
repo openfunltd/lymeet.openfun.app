@@ -286,7 +286,7 @@ if ($units) {
 <div class="ahead"><span class="ak">議程</span><span class="acur" aria-live="polite"></span><?php if ($atlRange) { ?><span class="ax"><?= $e($atlRange) ?></span><?php } ?></div>
 <div class="bars">
 <?php foreach ($atl as $i => $x) { $u = $x['u']; $w = $x['dur'] ?? $small; $first = null; $anchors = []; foreach ($u['items'] as $it) { if ($it['href'] and !$first) { $first = $it['href']; } if ($it['here'] and $it['anchor']) { $anchors[] = $it['anchor']; } } ?>
-  <a class="aseg" style="flex:<?= round($w) ?> 1 0" href="<?= $e($first ?: '#unit-' . $u['no']) ?>" title="<?= $e($u['label'] . (($x['t0'] and $x['end']) ? '（' . $clk($x['t0']) . '–' . $clk($x['end']) . '）' : '')) ?>" data-label="<?= $e($u['label']) ?>" data-anchors="<?= $e(implode(' ', $anchors)) ?>"><span class="lb"><?= $e($u['label']) ?></span><span class="fill" aria-hidden="true"><span class="lb"><?= $e($u['label']) ?></span></span></a>
+  <a class="aseg" style="flex:<?= round($w) ?> 1 0" href="<?= $e($first ?: '#unit-' . $u['no']) ?>" title="<?= $e(SectionHelper::unitTitle($u['label']) . (($x['t0'] and $x['end']) ? '（' . $clk($x['t0']) . '–' . $clk($x['end']) . '）' : '')) ?>" data-label="<?= $e(SectionHelper::unitTitle($u['label'])) ?>" data-anchors="<?= $e(implode(' ', $anchors)) ?>"><span class="lb"><?= $e(SectionHelper::unitTitle($u['label'])) ?></span><span class="fill" aria-hidden="true"><span class="lb"><?= $e(SectionHelper::unitTitle($u['label'])) ?></span></span></a>
 <?php } ?>
 </div></div></div>
 <?php } ?>
@@ -302,9 +302,11 @@ if ($units) {
       $single = (count($u['items']) === 1 and SectionHelper::name($u['items'][0]['label']) === $u['label']);
       $uhref = null; foreach ($u['items'] as $it) { if ($it['href']) { $uhref = $it['href']; break; } }
       if ($single or !$u['items']) { ?>
-      <div class="sess"><?php if ($uhref) { ?><a class="linkish" href="<?= $e($uhref) ?>" style="font:inherit;color:inherit"><?= $e($u['label']) ?></a><?php } else { ?><?= $e($u['label']) ?><?php } ?></div>
+      <?php $ut = SectionHelper::unitTitle($u['label']); $utt = $ut !== trim($u['label']) ? ' title="' . $e($u['label']) . '"' : ''; ?>
+      <div class="sess"<?= $utt ?>><?php if ($uhref) { ?><a class="linkish" href="<?= $e($uhref) ?>" style="font:inherit;color:inherit"><?= $e($ut) ?></a><?php } else { ?><?= $e($ut) ?><?php } ?></div>
     <?php } else { ?>
-      <div class="sess" id="unit-<?= $u['no'] ?>"><?= $e($u['label']) ?></div><ol>
+      <?php $ut = SectionHelper::unitTitle($u['label']); ?>
+      <div class="sess" id="unit-<?= $u['no'] ?>"<?= $ut !== trim($u['label']) ? ' title="' . $e($u['label']) . '"' : '' ?>><?= $e($ut) ?></div><ol>
       <?php $org = ''; foreach ($u['items'] as $it) {
         if ($it['kind'] === 'group') { $org = SectionHelper::name($it['label']); }
         $person = SectionHelper::personOf($it);

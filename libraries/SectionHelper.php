@@ -17,6 +17,43 @@ class SectionHelper
         return trim(preg_replace('#〔[^〕]*〕#u', '', $b));
     }
 
+    /**
+     * 單元標題太長時（公報段落直接是整段議程案由，併案審查可能上千字）縮成「編號＋誰的審查報告：法律名稱」，
+     * 例：「(一)本院社會福利及衛生環境委員會報告併案審查行政院函請審議、…分別擬具「國民年金法部分條文修正草案」…案。」
+     * → 「(一)社會福利及衛生環境委員會審查報告：國民年金法」。60 字以內不動；抽不到法律名稱就截斷加「…」。
+     */
+    public static function unitTitle($label)
+    {
+        $s = trim(preg_replace('#\s+#u', ' ', (string)$label));
+        if (mb_strlen($s) <= 60) {
+            return $s;
+        }
+        $no = preg_match('#^([（(][一二三四五六七八九十]+[）)]|[一二三四五六七八九十]+、)#u', $s, $m) ? $m[1] : '';
+        $body = mb_substr($s, mb_strlen($no));
+        $who = '';
+        if (preg_match('#^本院(.+?委員會)(?:聯席會議)?報告(?:併案)?審查#u', $body, $m)) {
+            $who = $m[1] . '審查報告';
+        } elseif (preg_match('#^(併案審查|審查|繼續審查)#u', $body, $m)) {
+            $who = $m[1];
+        } elseif (preg_match('#^(行政院|司法院|考試院|監察院)函#u', $body, $m)) {
+            $who = $m[1] . '函';
+        }
+        $laws = [];
+        preg_match_all('#「([^」]+)」#u', $body, $mm);
+        foreach ($mm[1] as $q) {
+            $law = preg_replace('#(第[〇零一二三四五六七八九十百千]+條.*|部分條文.*|全文.*|條文.*|修正草案.*|草案.*|增訂.*|刪除.*)$#u', '', $q);
+            if ($law !== '') {
+                $laws[$law] = true;
+            }
+        }
+        $laws = array_keys($laws);
+        if (!$laws) {
+            return $no . mb_substr($body, 0, 50) . '…';
+        }
+        $l = implode('、', array_slice($laws, 0, 3)) . (count($laws) > 3 ? '等 ' . count($laws) . ' 部法律' : '');
+        return $no . ($who !== '' ? $who . '：' : '') . $l;
+    }
+
     /** 過場段：拿掉「（程序／表決）」等括號前綴，只顯示主席說的第一句 */
     public static function procName($n)
     {
