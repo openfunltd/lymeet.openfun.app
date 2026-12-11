@@ -771,7 +771,7 @@ class MeetHelper
         $lines = explode("\n", $text);
         $cut = null;
         foreach ($lines as $li => $line) {
-            if (mb_strlen($line) < 150 and preg_match('#請[^。，\n]{0,15}宣讀|^(宣讀|進行)[^。\n]{0,10}(議事錄|協商結論)#u', $line)) {
+            if (mb_strlen($line) < 150 and preg_match('#請[^。，\n]{0,15}宣讀|^(宣讀|進行)[^。\n]{0,10}(議事錄|協商結論)|宣讀[^。，\n]{0,8}(議事錄|會議事錄|協商結論)#u', $line)) {
                 $cut = $li;
             }
         }
