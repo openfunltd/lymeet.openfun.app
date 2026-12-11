@@ -311,6 +311,33 @@ body[data-tx="s"]{--tx:.9375rem} body[data-tx="m"]{--tx:1rem} body[data-tx="l"]{
 .speech.gap{background:repeating-linear-gradient(135deg,var(--fill) 0 8px,var(--surface) 8px 16px)}
 .speech.gap .tx{color:var(--muted);white-space:normal}
 .speech details.tx summary{cursor:pointer;color:var(--muted)}
+/* 對話式排版（SiteHelper::speechSide）：立委靠左；官員（side-r）、公聽會專家等（side-x）靠右、文字加底色；主席置中淡化 */
+.speech.side-r .tx,.speech.side-x .tx{background:#eef1fb;border-radius:12px;padding:8px 14px}
+.speech.side-x .tx{background:var(--fill)}
+.speech .who .avatar.orgph,.meetgrid.hasvid .speech .who .avatar.orgph{box-sizing:border-box;width:40px;height:40px;border-radius:50%;background:var(--fill);border:1px solid var(--line-strong);color:var(--muted);display:flex;align-items:center;justify-content:center;text-align:center;font-size:17px;font-weight:700;line-height:1;cursor:help}
+.meetgrid.hasvid .speech .who .avatar.orgph{display:inline-flex}
+.speech .who .avatar.orgph.unsure>span:first-child{opacity:.6}
+.meetgrid.hasvid .speech.side-r .who,.meetgrid.hasvid .speech.side-x .who{justify-content:flex-end}
+.meetgrid.hasvid .speech.side-r .who .avatar,.meetgrid.hasvid .speech.side-x .who .avatar{order:9}
+.meetgrid.hasvid .speech.side-l .tx{margin-right:3em}
+.meetgrid.hasvid .speech.side-r .tx,.meetgrid.hasvid .speech.side-x .tx{margin-left:3em}
+.meetgrid.hasvid .speech.side-r .acts,.meetgrid.hasvid .speech.side-x .acts{justify-content:flex-end}
+.meetgrid.hasvid .speech.chair .who{justify-content:center}
+.meetgrid.hasvid .speech.chair .tx{margin:0 1.5em}
+@media (max-width:860px){
+  .speech.side-r .who,.speech.side-x .who{text-align:right}
+  .meetgrid:not(.hasvid) .speech.side-r .who .avatar,.meetgrid:not(.hasvid) .speech.side-x .who .avatar{margin-left:auto}
+  .speech.side-l .tx{margin-right:1.5em}
+  .speech.side-r .tx,.speech.side-x .tx{margin-left:1.5em}
+  .speech.side-r .acts,.speech.side-x .acts{justify-content:flex-end}
+}
+@media (max-width:600px){
+  .speech.side-r,.speech.side-x{grid-template-columns:auto minmax(0,1fr)!important;grid-template-areas:"acts who" "tx tx"}
+  .speech.side-r.cont,.speech.side-x.cont{grid-template-areas:"tx tx" "acts ."}
+  .speech.side-r .who,.speech.side-x .who{justify-self:end}
+  .meetgrid.hasvid .speech.side-l .tx{margin-right:1.5em}
+  .meetgrid.hasvid .speech.side-r .tx,.meetgrid.hasvid .speech.side-x .tx{margin-left:1.5em}
+}
 details.readout{margin:4px 0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg2,transparent)}
 details.readout>summary{cursor:pointer;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;color:var(--muted);font-size:calc(var(--tx)*.9375)}
 details.readout>summary .rk{font-weight:600;color:var(--body)}

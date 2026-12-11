@@ -118,6 +118,35 @@ class SiteHelper
             . '</span>';
     }
 
+    /**
+     * 還沒有照片的官員：用機關名稱第一個字當示意頭像（灰底圓圈，一看就不是照片），滑過顯示機關。
+     * 「行政院主計總處」去掉行政院取「主」；沒有機關的用「官」。
+     */
+    public static function orgAvatar($org, $unsure = false, $score = null)
+    {
+        $org = trim((string)$org);
+        $short = preg_replace('#^(行政院|中央)(?=.{2,})#u', '', $org);
+        $ch = $short !== '' ? mb_substr($short, 0, 1) : '官';
+        $tip = '尚無照片' . ($org !== '' ? '（' . $org . '）' : '');
+        // AI 逐字稿：跟委員頭像一樣標聲紋相似度
+        $pct = is_null($score) ? null : max(0, min(100, round($score * 100)));
+        if ($unsure) {
+            $tip .= is_null($pct) ? '；AI 依影片片段推定的發言者，可能有誤' : "；AI 依聲紋比對的發言者（相似度 {$pct}%），可能有誤";
+        }
+        return '<span class="avatar orgph' . ($unsure ? ' unsure' : '') . '" title="' . htmlspecialchars($tip) . '"><span aria-hidden="true">' . htmlspecialchars($ch) . '</span>'
+            . ($unsure ? '<span class="badge">?' . (is_null($pct) ? '' : '<small>' . $pct . '%</small>') . '</span>' : '')
+            . '</span>';
+    }
+
+    /**
+     * 對話式排版的左右：立委靠左（side-l）、官員靠右（side-r）、其他非立委（公聽會專家等）靠右但不同底色（side-x）；
+     * 主席、紀錄、待確認不分左右
+     */
+    public static function speechSide($role)
+    {
+        return ['委員' => ' side-l', '官員' => ' side-r', '其他' => ' side-x'][$role] ?? '';
+    }
+
     public static function partyShort($full)
     {
         $full = trim((string)$full) ?: '無黨籍';
