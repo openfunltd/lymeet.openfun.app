@@ -32,7 +32,7 @@ class TranscriptHelper
             if (!empty($seg->speaker_name) and empty($names[$seg->speaker])) {
                 // 第三個值：聲紋相似度（cosine，-1～1）；Clip 推定的沒有
                 // 第四、五個值：職稱、機關（lyapi 依會議日期從公報帶出，例：部長／勞動部；舊資料沒有）
-                $names[$seg->speaker] = [self::cleanName($seg->speaker_name), self::roleOf($seg->speaker_name, !empty($seg->is_chair)), isset($seg->speaker_score) ? floatval($seg->speaker_score) : null, $seg->speaker_title ?? null, $seg->speaker_org ?? null];
+                $names[$seg->speaker] = [self::cleanName($seg->speaker_name), self::roleOf($seg->speaker_name, !empty($seg->is_chair), $seg->speaker_org ?? null), isset($seg->speaker_score) ? floatval($seg->speaker_score) : null, $seg->speaker_title ?? null, $seg->speaker_org ?? null];
             }
         }
 
@@ -149,19 +149,30 @@ class TranscriptHelper
         if (preg_match('#^(.{1,2})委員(.+)$#u', $raw, $m)) {
             return $m[1] . $m[2];
         }
+        if (preg_match('#^(.{2,4})委員$#u', $raw, $m)) {
+            return $m[1];
+        }
         if (preg_match('#^(.{1,3}?)副?(?:' . self::OFFICIAL_TITLES . ')(.{1,8})$#u', $raw, $m)) {
             return $m[1] . $m[2];
         }
         return $raw;
     }
 
-    public static function roleOf($raw, $is_chair = false)
+    /**
+     * 立委只認「林委員德福」「林德福委員」這種形式，而且沒有機關；「林主任委員信得」（運安會主委）、
+     * NCC 委員這類帶機關的「委員」是官員，不是立委
+     */
+    public static function roleOf($raw, $is_chair = false, $org = null)
     {
         if ($is_chair) {
             return '主席';
         }
-        if (preg_match('#委員#u', $raw)) {
+        $raw = trim(preg_replace('#[（(].*$#u', '', (string)$raw));
+        if (!$org and preg_match('#^(.{1,2}委員.{1,3}|.{2,4}委員)$#u', $raw) and !preg_match('#(主任|副主任|代理主任)委員#u', $raw)) {
             return '委員';
+        }
+        if ($org or preg_match('#委員#u', $raw)) {
+            return '官員';
         }
         if (preg_match('#' . self::OFFICIAL_TITLES . '#u', $raw)) {
             return '官員';
