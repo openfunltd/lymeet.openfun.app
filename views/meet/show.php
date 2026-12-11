@@ -136,7 +136,9 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
     ?><div class="gzday">
       <?php if ($when or $where) { ?><div class="gzline"><?php if ($when) { ?><span><?= $e($when) ?></span><?php } ?><?php if ($where) { ?><span class="muted"><?= $e($where) ?></span><?php } ?></div><?php } ?>
       <?php if (!empty($h->議程)) { ?><details class="reason"><summary>議程<?= $multi && $h->日期 ? '（' . $e(SiteHelper::mmdd($h->日期)) . '）' : '' ?></summary><div style="margin-top:6px;white-space:pre-wrap"><?= $e($h->議程) ?></div></details><?php } ?>
-      <?php if (!empty($h->討論題綱) or !empty($h->討論提綱)) { ?><details class="reason"><summary>討論題綱</summary><div style="margin-top:6px;white-space:pre-wrap"><?= $e($h->討論題綱 ?? $h->討論提綱) ?></div></details><?php } ?>
+      <?php $tg = (string)($h->討論題綱 ?? $h->討論提綱 ?? ''); $tgNorm = fn($x) => preg_replace('#^討論[題提]綱|[\s\p{P}]#u', '', (string)$x);
+        // 公聽會的會議事由通常就是討論題綱，重複的就只留下方的「會議事由」
+        if ($tg !== '' and !($m->subject and (str_contains($tgNorm($m->subject), $tgNorm($tg)) or str_contains($tgNorm($tg), $tgNorm($m->subject))))) { ?><details class="reason"><summary>討論題綱</summary><div style="margin-top:6px;white-space:pre-wrap"><?= $e($h->討論題綱 ?? $h->討論提綱) ?></div></details><?php } ?>
       <?php if (!empty($h->協商主題)) { ?><details class="reason" open><summary>協商主題</summary><div style="margin-top:6px;white-space:pre-wrap"><?= $e($h->協商主題) ?></div></details><?php } ?>
       <?php foreach ($groups as $gname => $ppl) { ?><details class="bills ppl"><summary><?= $e($gname) ?>（<?= $multi && $h->日期 ? $e(SiteHelper::mmdd($h->日期)) . '，' : '' ?><?= count($ppl) ?> 人）</summary><ul><?php foreach ($ppl as $p) { ?><li><?php if (!empty($p->姓名)) { ?><b><?= $e($p->姓名) ?></b> <?= $e($p->職稱 ?? '') ?><?php if (!empty($p->機關)) { ?><span class="muted"> · <?= $e($p->機關) ?></span><?php } ?><?php if (!empty($p->備註)) { ?><span class="muted small">（<?= $e($p->備註) ?>）</span><?php } ?><?php } else { ?><?= $e($p->原文 ?? '') ?><?php } ?></li><?php } ?></ul></details><?php } ?>
     </div><?php } ?></div><?php } ?>
