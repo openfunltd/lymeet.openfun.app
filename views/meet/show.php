@@ -359,7 +359,7 @@ if ($units) {
                 echo '<span class="muted small">' . ($hasVid ? '<span class="dl">這個段落還沒有</span><span class="mo">未</span>對到影片時間' : '這場會議沒有對應的影片') . '</span>';
             }
             echo '</div>';
-            if ($it['kind'] === 'attachment') {
+            if ($it['kind'] === 'attachment' and empty($b->圖片) and trim((string)($b->內文 ?? '')) === '') {
                 echo '<div class="speech gap"><div class="who muted">—</div><div class="tx">本文為圖片，請看公報 PDF。</div><div></div></div>';
             }
         }

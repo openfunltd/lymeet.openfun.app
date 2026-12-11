@@ -571,7 +571,6 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.speech .acts{transition:none}}
 .gzimgs{margin-top:8px}
-.gzimgs>summary{cursor:pointer;color:var(--muted,#666);font-size:.9em}
 .gzimgrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .gzimg img{display:block;border:1px solid #ddd;border-radius:4px;background:#fff;height:auto;max-width:150px}
 
@@ -598,3 +597,12 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
 .tx .pcards{margin:10px 0}
 .pcard.agenda .ptitle{font-weight:600}
 .plinks{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.gzimg{cursor:zoom-in}
+.lightbox{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center}
+.lightbox img{max-width:calc(100vw - 120px);max-height:calc(100vh - 70px);background:#fff;object-fit:contain;margin-top:30px}
+.lightbox .lbbar{position:absolute;top:0;left:0;right:0;display:flex;gap:16px;align-items:center;justify-content:flex-end;padding:8px 12px;color:#fff;font-size:.9em}
+.lightbox .lbbar a{color:#fff}
+.lightbox button{background:none;border:0;color:#fff;cursor:pointer;font-size:2.4em;line-height:1;padding:0 12px}
+.lightbox button:disabled{opacity:.25;cursor:default}
+.lightbox .lbclose{font-size:1.8em}
+@media (max-width:600px){.lightbox img{max-width:100vw}.lightbox .lbprev,.lightbox .lbnext{position:absolute;bottom:10px}.lightbox .lbprev{left:10px}.lightbox .lbnext{right:10px}}
