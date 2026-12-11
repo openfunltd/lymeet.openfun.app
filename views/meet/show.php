@@ -104,7 +104,6 @@ $ppgUrl = $dayInfo['ppg_url'] ?? $m->ppg_url;
 if ($day and ($dayInfo['subject'] ?? '') !== '') {
     $m->subject = $dayInfo['subject'];
 }
-$ppgLink = $ppgUrl ? '<span><a class="linkish" href="' . $e($ppgUrl) . '" target="_blank" rel="noopener">議事網 ↗</a></span>' : '';
 $gh = array_values(array_filter($m->gheader ?? [], fn($h) => !$day or ($h->日期 ?? '') === $day));
 // 這天的主席（公報寫「鍾委員佳濱」，拆成姓名）；沒有公報開頭就用會議資料的主席
 $dayChair = $m->chair;
@@ -124,8 +123,8 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
   <?php if ($isGZ and $gzVol) { ?><div class="bigline"><span class="small">公報</span><span class="bignum"><?= $e($gzVol) ?></span><?php if ($wholeMeet and count($g['docs']) > 1) { ?><span class="small muted">共 <?= count($g['docs']) ?> 份文件</span><?php } elseif ($pageText) { ?><span class="small muted">這份文件第 <?= $e($pageText) ?> 頁</span><?php } ?></div>
   <?php } elseif ($isAI) { ?><div class="bigline"><span class="bignum"><?= $e(SiteHelper::hms($this->ai_ivod->開始時間 ?? '')) ?></span></div><?php } ?>
   <?php if ($day) { ?><nav class="daytabs" aria-label="會議日期"><?php foreach ($m->dates as $i => $d) { ?><a class="chip btn <?= $d === $day ? 'on' : '' ?>" aria-pressed="<?= $d === $day ? 'true' : 'false' ?>" href="/meet/<?= rawurlencode($m->id) ?>?date=<?= $e($d) ?>"><?= SiteHelper::fmtFull($d) ?></a><?php } ?></nav>
-  <div class="meta"><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } ?><?= $ppgLink ?></div>
-  <?php } else { ?><div class="meta"><span><?= implode('、', array_map([SiteHelper::class, 'fmtFull'], $m->dates)) ?></span><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } ?><?= $ppgLink ?></div><?php } ?>
+  <div class="meta"><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } ?></div>
+  <?php } else { ?><div class="meta"><span><?= implode('、', array_map([SiteHelper::class, 'fmtFull'], $m->dates)) ?></span><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } ?></div><?php } ?>
   <button type="button" class="minfobtn" data-act="minfo" aria-expanded="false"><span>會議資訊：<?= $e(implode('、', $minfo)) ?></span><span class="mi-o">展開 ▾</span><span class="mi-c">收起 ▴</span></button>
   <div class="ctx">
     <?php if ($gh) { $multi = count($gh) > 1; ?><div class="gzhead"><?php foreach ($gh as $h) {
@@ -155,15 +154,19 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
     </ul></details><?php } ?>
   </div>
   <?php if ($isAI) { ?><div class="banner ai"><span>AI 轉錄稿非官方紀錄，引用請以公報為準。</span></div>
-  <?php } elseif ($isGZ and ($pdf or $lyzer)) { ?><div class="banner gz"><?php if ($pdf and count($this->pdfs) > 1) {
+  <?php } ?>
+  <?php $offIvod = $m->ivod_links[0] ?? null; if ($ppgUrl or ($isGZ and $pdf) or $offIvod or $lyzer) { ?><div class="banner gz srcs">
+    <div class="srcgrp"><span class="muted small">立法院官方來源：</span><?php if ($ppgUrl) { ?><a href="<?= $e($ppgUrl) ?>" target="_blank" rel="noopener">議事網 ↗</a><?php } ?><?php if ($isGZ and $pdf and count($this->pdfs) > 1) {
       // 每個章節一個 PDF：列出卷期冊、頁碼、章節名稱；會議名稱、日期只有各章節不同時才列
       $multiName = count(array_unique(array_column($this->pdfs, 'meet_name'))) > 1;
       $multiDate = count(array_unique(array_column($this->pdfs, 'date'))) > 1;
-    ?><details class="gzpdfs"><summary>開啟公報 PDF（<?= count($this->pdfs) ?> 份）</summary><ol>
+    ?><details class="gzpdfs"><summary>公報 PDF（<?= count($this->pdfs) ?> 份）</summary><ol>
       <?php foreach ($this->pdfs as $p) { $pg = $p['page_start'] ? ('第 ' . $p['page_start'] . ($p['page_end'] && $p['page_end'] != $p['page_start'] ? '–' . $p['page_end'] : '') . ' 頁') : ''; ?>
       <li><a href="<?= $e($p['url']) ?>" target="_blank" rel="noopener"><?php $gn = MeetHelper::gazetteSectionName($p['content']) ?: '公報'; ?><span class="gn" title="<?= $e($gn) ?>"><?= $e(mb_strlen($gn) > 50 ? mb_substr($gn, 0, 50) . '…' : $gn) ?></span><span class="gm muted"><?= implode(' · ', array_filter([$multiName ? $e($p['meet_name']) : '', ($multiDate and $p['date']) ? SiteHelper::fmtFull(substr($p['date'], 0, 10)) : '', $p['gazette_id'] ? $e(MeetHelper::gazetteVol($p['gazette_id'])) : '', $e($pg)])) ?> ↗</span></a></li>
       <?php } ?>
-    </ol></details><?php } elseif ($pdf) { ?><a href="<?= $e($pdf) ?>" target="_blank" rel="noopener">開啟公報 PDF ↗</a><?php } ?><?php if ($lyzer) { ?><a class="ext" href="<?= $e($lyzer) ?>" target="_blank" rel="noopener">看這場的 AI 摘要（LYZER，外部網站）↗</a><?php } ?></div><?php } ?>
+    </ol></details><?php } elseif ($isGZ and $pdf) { ?><a href="<?= $e($pdf) ?>" target="_blank" rel="noopener">公報 PDF ↗</a><?php } ?><?php if ($offIvod) { ?><a href="<?= $e($offIvod) ?>" target="_blank" rel="noopener">IVOD ↗</a><?php } ?></div>
+    <?php if ($lyzer) { ?><div class="srcgrp ext"><span class="muted small">民間參考連結：</span><a href="<?= $e($lyzer) ?>" target="_blank" rel="noopener">AI 摘要（LYZER）↗</a></div><?php } ?>
+  </div><?php } ?>
   <?php if ($isAI and $noGz) { ?><div class="simbanner"><b>這類會議多半沒有公報</b>　黨團協商約七成、非委員會的公聽會幾乎都不刊登公報，這場會一直是 AI 轉錄稿，不能引用，只能分享連結。</div><?php } ?>
   <?php if ($this->from_ai and $isGZ) { ?><div class="banner ai landing"><span class="lbl">這個連結分享時還是 AI 轉錄稿</span><span>這段現在已換成公報正式紀錄，文字可能不同。請按時間旁的 ▶ 聽原音核對。</span></div><?php } ?>
 </div>
