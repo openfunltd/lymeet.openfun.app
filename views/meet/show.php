@@ -355,7 +355,8 @@ if ($units) {
             echo '<div class="sectitle"><span class="sbar"></span>' . ($kindText !== $h3 ? '<span class="kind">' . Glossary::term($kindText) . '</span>' : '') . SectionHelper::flags($it) . '<h3>' . $e($h3) . '</h3>';
             if (!is_null($it['start'])) {
                 echo '<span class="muted small mono" title="影片 ' . SiteHelper::fmtSec($it['start']) . '">' . ($it['estimated'] ? '約 ' : '') . (SiteHelper::clockAt($vstart[intval($it['ivod'])] ?? null, $it['start']) ?? SiteHelper::fmtSec($it['start'])) . '</span><button type="button" class="bplay" data-play="' . intval($it['start']) . '" data-ivod="' . intval($it['ivod']) . '" data-anchor="sec-' . $e($it['anchor']) . '" data-label="' . $e(SectionHelper::show($it)) . '" aria-label="從這個段落播放影片" title="從這個段落播放影片">▶</button>';
-            } else {
+            } elseif ($it['kind'] !== 'attachment') {
+                // 書面資料本來就不是現場發言，不提示「還沒對到影片時間」
                 echo '<span class="muted small">' . ($hasVid ? '<span class="dl">這個段落還沒有</span><span class="mo">未</span>對到影片時間' : '這場會議沒有對應的影片') . '</span>';
             }
             echo '</div>';
