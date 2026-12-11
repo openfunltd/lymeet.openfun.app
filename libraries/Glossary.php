@@ -32,7 +32,6 @@ class Glossary
             '公報' => ['d' => '立法院出版的正式紀錄，會議紀錄、協商結論都會刊登在上面。大約在會議結束後 30 天出版。', 's' => '立法院職權行使法（「刊登公報」）；本專案的會議切分研究（PLAN-website.md、findings/asr/DELIVERY-product2-2026-11-03.md）'],
             'IVOD' => ['d' => '立法院的議事轉播系統，可以看會議直播和錄影。', 's' => '立法院 IVOD 網站'],
             'AI 轉錄稿' => ['d' => '本站用電腦根據會議影音自動產生的逐字稿，可能有錯字或認錯人，也可能有一段沒轉錄到。公報出版後，會自動換成公報的正式紀錄；沒有公報的會議，會一直是 AI 轉錄稿。', 's' => '本站說明'],
-            '紀錄文字' => ['d' => '公報上的紀錄，不是有人發言。例如會議的時間地點、議程、提案人名單。', 's' => '本站說明'],
             '發言者待確認' => ['d' => '電腦認不出這段是誰說的。電腦辨識聲音大約七、八成標得對，也可能認錯人。請按時間旁的 ▶ 播放，聽原音確認。', 's' => '本站說明'],
             '議案' => ['d' => '送進立法院審議的案子，例如法案、預算案。一部法律常同時有好幾件議案在修改它。', 's' => '本站說明'],
             '法案' => ['d' => '要訂立或修改法律的議案，也叫法律草案。三讀通過、總統公布後，才成為法律。', 's' => '立法院職權行使法第 7 條（本站簡化）'],
@@ -58,7 +57,7 @@ class Glossary
         return [
             '逕付二讀' => 'learn-law', '交付協商' => 'learn-law', '大體討論' => 'learn-law', '廣泛討論' => 'learn-law', '逐條討論' => 'learn-law', '復議' => 'learn-meetings', '院會' => 'learn-meetings', '委員會' => 'learn-meetings', '聯席會議' => 'learn-meetings', '全院委員會' => 'learn-meetings', '公聽會' => 'learn-meetings', '黨團協商' => 'learn-meetings', '考察' => 'learn-meetings',
             '國是論壇' => 'learn-meetings', '報告事項' => 'learn-law', '質詢事項' => 'learn-meetings', '討論事項' => 'learn-law', '議案' => 'learn-law', '總質詢' => 'learn-meetings', '一讀' => 'learn-law', '二讀' => 'learn-law', '三讀' => 'learn-law', '法案' => 'learn-law', '讀會' => 'learn-law', '重付審查' => 'learn-law', '黨團' => 'learn-meetings', '部會' => 'learn-meetings', '質詢' => 'learn-meetings', '人事同意權' => 'learn-meetings', '覆議案' => 'learn-meetings', '不信任案' => 'learn-meetings',
-            '公報' => 'about-version', 'AI 轉錄稿' => 'about-version', '紀錄文字' => 'about-marks', '發言者待確認' => 'about-marks',
+            '公報' => 'about-version', 'AI 轉錄稿' => 'about-version', '發言者待確認' => 'about-marks',
         ];
     }
 

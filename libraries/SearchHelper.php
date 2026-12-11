@@ -230,7 +230,7 @@ class SearchHelper
         $role = $speech->發言者身分 ?? '';
         $title = $speech->發言者職稱 ?? '';
         if ($sp === '') {
-            return '紀錄文字';
+            return ['議事錄' => '議事錄', '標題' => '會議資訊', '附件' => '附件', '宣讀表決' => '表決結果'][$speech->區塊種類 ?? ''] ?? '公報';
         }
         if ($role === '委員') {
             return $sp . ' 委員';
