@@ -4,6 +4,7 @@ $g = $this->gazette;
 $ai = $this->ai;
 $isAI = ($this->view_mode === 'ai' and $ai);
 $isGZ = (bool)$g;
+$aiv = $this->ai_version ?? null;   // ?ver= 的 AI 逐字稿處理版本：借用公報版畫法，但不是公報
 $hasText = ($isAI or $isGZ);
 $seg = MeetHelper::isSeg($m);
 $this->body_class = 'meet-page';
@@ -126,9 +127,14 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
 ?>
 <?= $this->partial('common/header') ?>
 <div class="stack">
-<div class="meethead mband <?= $isAI ? 'ai' : 'gz' ?>">
+<div class="meethead mband <?= ($isAI or $aiv) ? 'ai' : 'gz' ?>">
   <div class="row"><?= SiteHelper::statusTag($m) ?><?= SiteHelper::kind($m) ?></div>
   <h1><?= $e($m->title) ?></h1>
+  <?php if ($this->ai_versions) { $vq = fn($p) => '/meet/' . rawurlencode($m->id) . '?' . http_build_query(array_filter(['date' => $day] + $p)); ?><nav class="daytabs verstabs" aria-label="逐字稿版本（開發中）"><span class="muted small">版本（開發中）：</span>
+    <?php if ($this->has_docs) { ?><a class="chip btn <?= (!$aiv and !$isAI) ? 'on' : '' ?>" href="<?= $e($vq(['view' => 'gazette'])) ?>">公報</a><?php } ?>
+    <a class="chip btn <?= (!$aiv and $isAI) ? 'on' : '' ?>" href="<?= $e($vq(['view' => 'ai'])) ?>" title="每支影片各自的 AI 轉錄稿（目前上線的版本）">AI 轉錄稿（逐支影片）</a>
+    <?php foreach ($this->ai_versions as $vn => $vv) { ?><a class="chip btn <?= ($aiv and $aiv->版本 === $vn) ? 'on' : '' ?>" aria-pressed="<?= ($aiv and $aiv->版本 === $vn) ? 'true' : 'false' ?>" href="<?= $e($vq(['ver' => $vn])) ?>" title="<?= $e(($vv->版本說明 ?? '') . '｜逐字稿 ' . intval($vv->逐字稿段數 ?? 0) . ' 段、段落 ' . intval($vv->段落數 ?? 0) . ' 個') ?>">AI <?= $e($vn) ?></a><?php } ?>
+  </nav><?php } ?>
   <?php if ($isGZ and $gzVol) { ?><div class="bigline"><span class="small">公報</span><span class="bignum"><?= $e($gzVol) ?></span><?php if ($wholeMeet and count($g['docs']) > 1) { ?><span class="small muted">共 <?= count($g['docs']) ?> 份文件</span><?php } elseif ($pageText) { ?><span class="small muted">這份文件第 <?= $e($pageText) ?> 頁</span><?php } ?></div>
   <?php } elseif ($isAI) { ?><div class="bigline"><span class="bignum"><?= $e(SiteHelper::hms($this->ai_ivod->開始時間 ?? '')) ?></span></div><?php } ?>
   <?php if ($day) { ?><nav class="daytabs" aria-label="會議日期"><?php foreach ($m->dates as $i => $d) { ?><a class="chip btn <?= $d === $day ? 'on' : '' ?>" aria-pressed="<?= $d === $day ? 'true' : 'false' ?>" href="/meet/<?= rawurlencode($m->id) ?>?date=<?= $e($d) ?>"><?= SiteHelper::fmtFull($d) ?></a><?php } ?></nav>
@@ -162,6 +168,7 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
       <?php } ?>
     </ul></details><?php } ?>
   </div>
+  <?php if ($aiv) { $st = (array)($aiv->處理統計 ?? []); ?><div class="banner ai"><span>AI 逐字稿「<?= $e($aiv->版本) ?>」（開發中）：<?= $e($aiv->版本說明 ?? '') ?>。逐字稿 <?= intval($aiv->逐字稿段數 ?? 0) ?> 段、切出 <?= intval($aiv->段落數 ?? 0) ?> 個段落。非官方紀錄。</span><?php if ($st) { ?><details class="small"><summary>處理統計</summary><?= $e(implode('、', array_map(fn($k, $v) => "{$k} {$v}", array_keys($st), array_values($st)))) ?></details><?php } ?></div><?php } ?>
   <?php if ($isAI) { ?><div class="banner ai"><span>AI 轉錄稿非官方紀錄，引用請以公報為準。</span></div>
   <?php } ?>
   <?php $offIvod = $m->ivod_links[0] ?? null; if ($ppgUrl or ($isGZ and $pdf) or $offIvod or $lyzer or $lawtrace) { ?><div class="banner gz srcs">
@@ -459,7 +466,7 @@ if ($units) {
           <?php } elseif ($agCards) { ?><div class="tx"><?= SiteHelper::textWithCards($text, $agCards) ?><?= $imgs ?></div>
           <?php } elseif ($cons = SiteHelper::consensusSplit($text, $parties)) { ?><div class="tx"><?= nl2br($e($cons[0])) ?><?= $cons[1] ?><?= $cons[2] !== '' ? nl2br($e($cons[2])) : '' ?><?= $read ? '' : $imgs ?></div>
           <?php } else { ?><div class="tx"><?= nl2br($e($text)) ?><?= $read ? '' : $imgs ?></div><?php } ?>
-          <div class="acts"><?php if (!$isRec) { ?><button type="button" class="act primary" data-quote="<?= $e($b->發言編號) ?>">引用這段</button><?php } ?><?php $src = $srcs[$b->發言編號] ?? null; if ($src) { ?><a class="act src" href="<?= $e($src['url']) ?>" target="_blank" rel="noopener" title="<?= $e('出自公報 ' . $src['vol'] . ($src['pages'] ? ' 第 ' . $src['pages'] . ' 頁' : '') . ($src['name'] ? '「' . $src['name'] . '」' : '') . '（開啟 PDF）') ?>"><?= empty($src['exact']) ? '公報 ' . $e(preg_replace('#^.*期#u', '', $src['vol'])) : '公報' ?><?= $src['pages'] ? ' 第 ' . $e($src['pages']) . ' 頁' : '' ?> ↗</a><?php } ?></div>
+          <div class="acts"><?php if (!$isRec and !$aiv) { ?><button type="button" class="act primary" data-quote="<?= $e($b->發言編號) ?>">引用這段</button><?php } ?><?php $src = $srcs[$b->發言編號] ?? null; if ($src) { ?><a class="act src" href="<?= $e($src['url']) ?>" target="_blank" rel="noopener" title="<?= $e('出自公報 ' . $src['vol'] . ($src['pages'] ? ' 第 ' . $src['pages'] . ' 頁' : '') . ($src['name'] ? '「' . $src['name'] . '」' : '') . '（開啟 PDF）') ?>"><?= empty($src['exact']) ? '公報 ' . $e(preg_replace('#^.*期#u', '', $src['vol'])) : '公報' ?><?= $src['pages'] ? ' 第 ' . $e($src['pages']) . ' 頁' : '' ?> ↗</a><?php } ?></div>
         </div>
         <?php if ($read) { $readOpen = true; $prev_speaker = null; ?>
         <details class="readout"><summary><span class="rk">宣讀內容</span><span class="rt"><?= $e($read['title']) ?></span><span class="muted small">（<?= intval($read['chars']) ?> 字，展開）</span></summary><div class="readbody">
@@ -489,7 +496,7 @@ if ($units) {
 </div>
 <script>window.LYMEET_MEET = <?= json_encode([
     'id' => $m->id, 'title' => $m->title, 'date' => $m->date, 'dates' => $m->dates, 'day' => $day, 'docDay' => $this->doc_day ?: null,
-    'version' => $isAI ? 'ai' : ($isGZ ? 'gazette' : null),
+    'version' => ($isAI or $aiv) ? 'ai' : ($isGZ ? 'gazette' : null),
     'gazette' => $isGZ ? ['vol' => $gzVol, 'pages' => $pageText, 'doc' => $g['doc_id']] : null,
     'videos' => $videos, 'clips' => $clipData, 'ivodLive' => $ivodLive,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;</script>

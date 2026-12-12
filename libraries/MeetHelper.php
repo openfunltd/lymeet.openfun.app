@@ -620,6 +620,74 @@ class MeetHelper
         return (array)($res->meet_sections ?? []);
     }
 
+    /**
+     * 這場會議有哪些 AI 逐字稿版本（LYAPI /meet_ai_transcripts：原始、規則層、LLM 整理…，開發中用來比較）。
+     * 端點還沒部署或沒有資料都回空陣列。
+     */
+    public static function aiVersions($meet_id)
+    {
+        $qs = LYAPI::qs(['會議代碼' => $meet_id, 'limit' => 100, 'output_fields' => ['編號', '版本', '版本說明', '日期', '逐字稿段數', '段落數', '更新時間', '處理統計']]);
+        try {
+            $res = LYAPI::apiQuery("/meet_ai_transcripts?{$qs}", "會議 {$meet_id} 的 AI 逐字稿版本");
+        } catch (Exception $e) {
+            return [];
+        }
+        $out = [];
+        foreach ((array)($res->meet_ai_transcripts ?? []) as $v) {
+            $out[$v->版本] = $v;
+        }
+        ksort($out);
+        return $out;
+    }
+
+    /**
+     * 一個 AI 逐字稿版本 → 跟公報發言同形狀的 blocks 與段落，讓會議頁用公報版的同一套畫法（段落目錄、議程時間軸）。
+     * 發言編號＝{文件編號}-{順序 4 位}，跟段落的 文件編號＋發言起 對得上。$day 有給就只留那天。
+     */
+    public static function aiVersion($meet_id, $version, $day = null)
+    {
+        $res = LYAPI::apiQuery('/meet_ai_transcript/' . rawurlencode("{$meet_id}|{$version}"), "會議 {$meet_id} 的 AI 逐字稿（{$version}）");
+        $d = $res->data ?? null;
+        if (!$d) {
+            return null;
+        }
+        $blocks = [];
+        $docs = [];
+        foreach ((array)($d->逐字稿 ?? []) as $p) {
+            if ($day and ($p->日期 ?? '') !== $day) {
+                continue;
+            }
+            $raw = trim((string)($p->發言者 ?? ''));
+            $title = null;
+            if ($raw === '主席') {
+                [$name, $role] = ['主席', '主席'];
+            } elseif (preg_match('#^(\p{Han})委員(\p{Han}{1,3})$#u', $raw, $mm)) {
+                [$name, $role] = [$mm[1] . $mm[2], '委員'];
+            } elseif ($raw === '在場人員' or $raw === '') {
+                [$name, $role] = [$raw ?: '在場人員', '其他'];
+            } else {
+                [$name, $role] = [$raw, '官員'];
+            }
+            $lc = $p->文件編號;
+            $docs[$lc] = ($docs[$lc] ?? 0) + 1;
+            $blocks[] = (object)[
+                '發言編號' => sprintf('%s-%04d', $lc, intval($p->順序)),
+                '文件編號' => $lc,
+                '日期' => $p->日期 ?? null,
+                '順序' => intval($p->順序),
+                '區塊種類' => '發言',
+                '發言者' => $name,
+                '發言者身分' => $role,
+                '發言者職稱' => $title,
+                '內文' => (string)($p->內容 ?? ''),
+                '影片' => (object)['IVOD_ID' => $p->IVOD_ID ?? null, '秒數' => $p->開始秒數 ?? 0],
+                '時間來源' => 'ai-transcript',
+            ];
+        }
+        $sections = array_values(array_filter((array)($d->段落 ?? []), fn($s) => !$day or ($s->日期 ?? '') === $day));
+        return ['meta' => $d, 'blocks' => $blocks, 'docs' => $docs, 'sections' => $sections];
+    }
+
     /** 段的錨點：段起始那則發言的發言編號（{文件編號}-{順序 4 位}），對不到發言的段回 null */
     public static function sectionAnchor($s)
     {

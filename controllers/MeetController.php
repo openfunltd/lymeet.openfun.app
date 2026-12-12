@@ -100,8 +100,38 @@ class MeetController extends MiniEngine_Controller
             $view = $docs ? 'gazette' : 'ai';
         }
 
+        // AI 逐字稿的各處理版本（?ver=原始-1、規則層-1…，開發中比較用）：轉成公報發言的形狀，走公報版的畫法
+        $ai_versions = MeetHelper::aiVersions($id);
+        $ai_version = null;
         $gazette = null;
-        if ($view === 'gazette') {
+        $ver = $_GET['ver'] ?? '';
+        if ($ver !== '' and isset($ai_versions[$ver])) {
+            $av = MeetHelper::aiVersion($id, $ver, $day);
+            if ($av and $av['blocks']) {
+                $ai_version = $av['meta'];
+                $view = 'gazette';
+                $loaded = array_keys($av['docs']);
+                $times = MeetHelper::speechTimes($av['blocks']);
+                $units = MeetHelper::sectionUnits($av['sections'], $id, $loaded, $times);
+                $gazette = [
+                    'doc_id' => $loaded[0],
+                    'docs' => $av['docs'],
+                    'single' => true,
+                    'jump_doc' => null,
+                    'blocks' => $av['blocks'],
+                    'times' => $times,
+                    'votes' => [],
+                    'units' => $units,
+                    'starts' => MeetHelper::sectionStarts($units, $loaded),
+                    'segmented' => count($av['sections']) > 0,
+                    'pages' => [],
+                    'doc_pages' => [],
+                ];
+            }
+        }
+        if ($ai_version) {
+            // 已經組好
+        } elseif ($view === 'gazette') {
             if ($docs) {
                 $doc_id = $_GET['doc'] ?? '';
                 if (!isset($docs[$doc_id])) {
@@ -180,7 +210,10 @@ class MeetController extends MiniEngine_Controller
         $this->view->gazette = $gazette;
         $this->view->ai = $ai;
         $this->view->ai_ivod = $ai_ivod;
-        $this->view->pdfs = MeetHelper::gazettePdfs($meet);
+        $this->view->ai_versions = $ai_versions;
+        $this->view->ai_version = $ai_version;
+        $this->view->has_docs = (bool)$docs;
+        $this->view->pdfs = $ai_version ? [] : MeetHelper::gazettePdfs($meet);   // AI 版本不是公報，不列公報 PDF
         $this->view->bills = ($gazette or $ai or $meet->status !== 'novideo') ? MeetHelper::billsOfMeet($meet) : [];
         $this->view->from_ai = ($_GET['from'] ?? '') === 'ai';
         $this->view->nav = 'meets';
