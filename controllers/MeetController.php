@@ -146,6 +146,23 @@ class MeetController extends MiniEngine_Controller
                     $sections = array_values(array_filter($sections, fn($s) => isset($docs[$s->文件編號 ?? ''])));
                 }
                 $units = $sections ? MeetHelper::sectionUnits($sections, $id, $loaded, $times) : MeetHelper::legacyUnits($blocks, $times);
+                if ($single and $sections) {
+                    // 整場一次顯示時，文件照段落目錄的單元順序排（目錄照開會順序；文件編號是公報刊登順序，
+                    // 院會-11-6-6 的國是論壇登在後一冊，會排到討論事項後面）。目錄裡沒有的文件照文件編號接在後面
+                    $rank = [];
+                    foreach ($units as $u) {
+                        foreach ($u['items'] as $it) {
+                            if ($it['doc'] and !isset($rank[$it['doc']])) {
+                                $rank[$it['doc']] = count($rank);
+                            }
+                        }
+                    }
+                    $doc_order = array_flip(array_keys($docs));
+                    $key = fn($b) => [$rank[$b->文件編號] ?? PHP_INT_MAX, $doc_order[$b->文件編號] ?? PHP_INT_MAX, intval($b->順序)];
+                    usort($blocks, fn($a, $b) => $key($a) <=> $key($b));
+                    uksort($docs, fn($a, $b) => [$rank[$a] ?? PHP_INT_MAX, $doc_order[$a]] <=> [$rank[$b] ?? PHP_INT_MAX, $doc_order[$b]]);
+                    $loaded = array_keys($docs);
+                }
                 $by_doc = [];
                 foreach ($blocks as $b) {
                     $by_doc[$b->文件編號][] = $b;
