@@ -170,7 +170,7 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
       <?php } ?>
     </ul></details><?php } ?>
   </div>
-  <?php if ($aiv) { $st = (array)($aiv->處理統計 ?? []); ?><div class="banner ai"><span>AI 逐字稿「<?= $e($aiv->版本) ?>」（開發中）：<?= $e($aiv->版本說明 ?? '') ?>。逐字稿 <?= intval($aiv->逐字稿段數 ?? 0) ?> 段、切出 <?= intval($aiv->段落數 ?? 0) ?> 個段落。非官方紀錄。</span><?php if ($st) { ?><details class="small"><summary>處理統計</summary><?= $e(implode('、', array_map(fn($k, $v) => "{$k} {$v}", array_keys($st), array_values($st)))) ?></details><?php } ?></div><?php } ?>
+  <?php if ($aiv) { $st = (array)($aiv->處理統計 ?? []); ?><div class="banner ai"><span><?= $verTag === 'AI修正' ? '此內容為 AI 轉錄並修正生成' : '此內容為 AI 轉錄生成' ?>，非正式公報內容，公報內容會在會後 20-30 日出版後更新至本站中，引用相關內容請與原始 IVOD 比對確認</span><?php if ($st and $this->debug) { ?><details class="small"><summary>處理統計</summary><?= $e(implode('、', array_map(fn($k, $v) => "{$k} {$v}", array_keys($st), array_values($st)))) ?></details><?php } ?></div><?php } ?>
   <?php if ($isAI) { ?><div class="banner ai"><span>AI 轉錄稿非官方紀錄，引用請以公報為準。</span></div>
   <?php } ?>
   <?php $offIvod = $m->ivod_links[0] ?? null; if ($ppgUrl or ($isGZ and $pdf) or $offIvod or $lyzer or $lawtrace) { ?><div class="banner gz srcs">
@@ -292,7 +292,7 @@ if ($units) {
 ?>
 <?php if ($units) { ?>
 <div class="atl" aria-label="議程時間軸" data-atl><div class="wrap gutter">
-<div class="ahead"><span class="ak">議程</span><span class="acur" aria-live="polite"></span><?php if ($atlRange) { ?><span class="ax"><?= $e($atlRange) ?></span><?php } ?></div>
+<div class="ahead"><span class="ak">議程</span><span class="acur" aria-live="polite"></span><?php if ($aiv or $isAI) { ?><span class="aiwarn-s" title="<?= $verTag === 'AI修正' ? '此內容為 AI 轉錄並修正生成' : '此內容為 AI 轉錄生成' ?>，非正式公報內容，公報內容會在會後 20-30 日出版後更新至本站中，引用相關內容請與原始 IVOD 比對確認">公報未出版，此為 AI 轉錄生成內容，引用前請觀看 IVOD 確認</span><?php } ?><?php if ($atlRange) { ?><span class="ax"><?= $e($atlRange) ?></span><?php } ?></div>
 <div class="bars">
 <?php foreach ($atl as $i => $x) { $u = $x['u']; $w = $x['dur'] ?? $small; $first = null; $anchors = []; foreach ($u['items'] as $it) { if ($it['href'] and !$first) { $first = $it['href']; } if ($it['here'] and $it['anchor']) { $anchors[] = $it['anchor']; } } ?>
   <a class="aseg" style="flex:<?= round($w) ?> 1 0" href="<?= $e($first ?: '#unit-' . $u['no']) ?>" title="<?= $e(SectionHelper::unitTitle($u['label']) . (($x['t0'] and $x['end']) ? '（' . $clk($x['t0']) . '–' . $clk($x['end']) . '）' : '')) ?>" data-label="<?= $e(SectionHelper::unitTitle($u['label'])) ?>" data-anchors="<?= $e(implode(' ', $anchors)) ?>"><span class="lb"><?= $e(SectionHelper::unitTitle($u['label'])) ?></span><span class="fill" aria-hidden="true"><span class="lb"><?= $e(SectionHelper::unitTitle($u['label'])) ?></span></span></a>

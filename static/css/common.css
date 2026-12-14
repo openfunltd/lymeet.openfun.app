@@ -276,6 +276,8 @@ body.vshut .meetgrid.hasvid{grid-template-columns:220px minmax(0,1fr)}
 .vertag{display:inline-block;vertical-align:middle;margin-left:6px;padding:0 6px;border-radius:3px;font-size:.75rem;font-weight:600;line-height:1.5;border:1px solid currentColor}
 .vertag.gz{color:var(--ink)}
 .vertag.ai{color:#6158ca}
+.ahead .aiwarn-s{margin-left:auto;margin-right:12px;font-size:.75rem;color:#6158ca;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media (max-width:640px){.ahead .aiwarn-s{display:none}}
 .txsize{display:flex;align-items:center;gap:4px;justify-content:flex-end;font-size:.8125rem;color:var(--muted);margin-bottom:8px}
 .txsize button{font:inherit;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);padding:0 8px;cursor:pointer}
 .txsize button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
