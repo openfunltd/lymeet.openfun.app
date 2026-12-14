@@ -2,10 +2,10 @@
 
 class DeptController extends MiniEngine_Controller
 {
-    /** /depts：依會議事由提到的次數排序 */
+    /** /depts：依機關層級分組（CCAPI 的上下層關係），組內依會議場數排序 */
     public function indexAction()
     {
-        $this->view->depts = DeptHelper::counts();
+        $this->view->tree = DeptHelper::tree();
         $this->view->nav = '';
         $this->view->title = '部會';
     }

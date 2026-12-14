@@ -178,6 +178,7 @@ body:not([data-era="ad"]) .era-ad,body[data-era="ad"] .era-roc{display:none}
 .idxlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
 .idxlist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
 .idxlist .meta{font-size:.8125rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.idxlist .subs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:-4px;padding-left:1em;font-size:.875rem}
 .idxlist .n{font-family:var(--mono);font-size:.875rem;color:var(--ink);font-weight:600;white-space:nowrap}
 .profile{display:flex;flex-wrap:wrap;gap:8px 28px;margin:4px 0 0}
 .profile div{display:flex;gap:8px}
