@@ -641,6 +641,32 @@ class MeetHelper
     }
 
     /**
+     * 版本列上要給人看的 AI 版本（測試階段只留兩個，2026-12-14 Ronny）：
+     *   AI 轉錄版＝原始-N（whisper 原文不套規則，同一場多支影片依時間接起來）
+     *   AI 終極版＝最新的終結版-N（LLM 整理，盡量接近公報、有段落）
+     * 同一類取編號最大的。其他版本（規則層…）不列，但 ?ver= 直接帶還是可以看。回傳 [顯示名稱 => 版本資料]
+     */
+    public static function displayAiVersions(array $versions)
+    {
+        $pick = [];
+        foreach ($versions as $vn => $v) {
+            if (preg_match('#^(原始|終結版)-(\d+)$#u', $vn, $m)) {
+                $label = $m[1] === '原始' ? 'AI 轉錄版' : 'AI 終極版';
+                if (!isset($pick[$label]) or intval($m[2]) > $pick[$label][0]) {
+                    $pick[$label] = [intval($m[2]), $v];
+                }
+            }
+        }
+        $out = [];
+        foreach (['AI 轉錄版', 'AI 終極版'] as $label) {
+            if (isset($pick[$label])) {
+                $out[$label] = $pick[$label][1];
+            }
+        }
+        return $out;
+    }
+
+    /**
      * 一個 AI 逐字稿版本 → 跟公報發言同形狀的 blocks 與段落，讓會議頁用公報版的同一套畫法（段落目錄、議程時間軸）。
      * 發言編號＝{文件編號}-{順序 4 位}，跟段落的 文件編號＋發言起 對得上。$day 有給就只留那天。
      */

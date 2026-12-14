@@ -130,10 +130,10 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
 <div class="meethead mband <?= ($isAI or $aiv) ? 'ai' : 'gz' ?>">
   <div class="row"><?= SiteHelper::statusTag($m) ?><?= SiteHelper::kind($m) ?></div>
   <h1><?= $e($m->title) ?></h1>
-  <?php if ($this->ai_versions) { $vq = fn($p) => '/meet/' . rawurlencode($m->id) . '?' . http_build_query(array_filter(['date' => $day] + $p)); ?><nav class="daytabs verstabs" aria-label="逐字稿版本（開發中）"><span class="muted small">版本（開發中）：</span>
-    <?php if ($this->has_docs) { ?><a class="chip btn <?= (!$aiv and !$isAI) ? 'on' : '' ?>" href="<?= $e($vq(['view' => 'gazette'])) ?>">公報</a><?php } ?>
-    <a class="chip btn <?= (!$aiv and $isAI) ? 'on' : '' ?>" href="<?= $e($vq(['view' => 'ai'])) ?>" title="每支影片各自的 AI 轉錄稿（目前上線的版本）">AI 轉錄稿（逐支影片）</a>
-    <?php foreach ($this->ai_versions as $vn => $vv) { ?><a class="chip btn <?= ($aiv and $aiv->版本 === $vn) ? 'on' : '' ?>" aria-pressed="<?= ($aiv and $aiv->版本 === $vn) ? 'true' : 'false' ?>" href="<?= $e($vq(['ver' => $vn])) ?>" title="<?= $e(($vv->版本說明 ?? '') . '｜逐字稿 ' . intval($vv->逐字稿段數 ?? 0) . ' 段、段落 ' . intval($vv->段落數 ?? 0) . ' 個') ?>">AI <?= $e($vn) ?></a><?php } ?>
+  <?php $shownVers = MeetHelper::displayAiVersions((array)$this->ai_versions); if ($shownVers) { $vq = fn($p) => '/meet/' . rawurlencode($m->id) . '?' . http_build_query(array_filter(['date' => $day] + $p)); ?><nav class="daytabs verstabs" aria-label="逐字稿版本（測試中）"><span class="muted small">版本（測試中）：</span>
+    <?php foreach ($shownVers as $label => $vv) { $vn = $vv->版本; $on = ($aiv and $aiv->版本 === $vn); ?><a class="chip btn <?= $on ? 'on' : '' ?>" aria-pressed="<?= $on ? 'true' : 'false' ?>" href="<?= $e($vq(['ver' => $vn])) ?>" title="<?= $e($vn . '：' . ($vv->版本說明 ?? '') . '｜逐字稿 ' . intval($vv->逐字稿段數 ?? 0) . ' 段、段落 ' . intval($vv->段落數 ?? 0) . ' 個') ?>"><?= $e($label) ?></a><?php } ?>
+    <?php if ($this->has_docs) { ?><a class="chip btn <?= (!$aiv and !$isAI) ? 'on' : '' ?>" aria-pressed="<?= (!$aiv and !$isAI) ? 'true' : 'false' ?>" href="<?= $e($vq(['view' => 'gazette'])) ?>" title="立法院公報（最終確認版）">公報版</a><?php } ?>
+    <?php if ($aiv and !isset(array_flip(array_map(fn($v) => $v->版本, $shownVers))[$aiv->版本])) { ?><span class="chip btn on" title="<?= $e($aiv->版本說明 ?? '') ?>">AI <?= $e($aiv->版本) ?></span><?php } ?>
   </nav><?php } ?>
   <?php if ($isGZ and $gzVol) { ?><div class="bigline"><span class="small">公報</span><span class="bignum"><?= $e($gzVol) ?></span><?php if ($wholeMeet and count($g['docs']) > 1) { ?><span class="small muted">共 <?= count($g['docs']) ?> 份文件</span><?php } elseif ($pageText) { ?><span class="small muted">這份文件第 <?= $e($pageText) ?> 頁</span><?php } ?></div>
   <?php } elseif ($isAI) { ?><div class="bigline"><span class="bignum"><?= $e(SiteHelper::hms($this->ai_ivod->開始時間 ?? '')) ?></span></div><?php } ?>
