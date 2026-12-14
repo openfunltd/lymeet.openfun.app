@@ -190,18 +190,18 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
 </div>
 
 <?php if ($m->status === 'novideo') { ?>
-<div class="empty"><h3>立法院沒有這場會議的影片，所以無法產生 AI 轉錄稿</h3><p class="muted">我們不知道沒有影片的原因。可以到<a href="https://ivod.ly.gov.tw/" target="_blank" rel="noopener">立法院 IVOD ↗</a>或<a href="https://ppg.ly.gov.tw/" target="_blank" rel="noopener">議事暨公報資訊網 ↗</a>查詢這場會議。</p></div>
+<div class="empty"><h3>立法院沒有這場會議的影片，所以無法產生 AI 轉錄稿</h3></div>
 
 <?php } elseif (!$hasText) { ?>
   <?php if ($m->status === 'processing' and $m->is_live) { ?><div class="livecta"><a href="<?= $e($ivodLive) ?>" target="_blank" rel="noopener"><span class="dot" aria-hidden="true"></span>到立法院 IVOD 看直播 ↗</a></div><?php } ?>
   <?php if ($day and !$hasVid and $day < date('Y-m-d')) { ?>
-  <div class="empty"><h3>這天沒有影片，也沒有公報紀錄</h3></div>
+  <div class="empty"><h3>立法院沒有這場會議的影片，所以無法產生 AI 轉錄稿</h3></div>
   <?php } elseif ($m->status === 'scheduled') { ?>
-  <div class="empty"><h3>這場會議還沒開始</h3><p class="muted">開會且整場轉錄完成後，AI 轉錄稿會放在這裡。</p></div>
+  <div class="empty"><h3>這場會議還沒開始</h3></div>
   <?php } elseif ($m->status === 'processing') { ?>
-  <div class="empty"><h3>尚無 AI 轉錄的會議記錄</h3><p class="muted">整場轉錄完成後，會一次放上完整的 AI 轉錄稿。想先看看 AI 轉錄稿長什麼樣子，可以看最近一場已經完成的會議。</p><p style="margin-top:8px"><a class="linkish" href="/meets">最近已有 AI 轉錄稿的會議 →</a></p></div>
+  <div class="empty"><h3>尚無 AI 轉錄的會議記錄</h3><p class="muted">尚無 AI 轉錄會議紀錄，可能是會議尚未開完，或是本會議無直播</p></div>
   <?php } else { ?>
-  <div class="empty"><h3>公報已出版，發言索引正在更新</h3><p class="muted">每 3 小時更新一次，請稍後再來。</p></div>
+  <div class="empty"><h3>目前無法產生會議紀錄，處理中</h3></div>
   <?php } ?>
   <?php if ($hasVid) { ?><div class="livecta"><a href="<?= $e($videos[0]['ivod_url'] ?: $ivodLive) ?>" target="_blank" rel="noopener">在 IVOD 看整場影片 ↗</a></div><?php } ?>
 
