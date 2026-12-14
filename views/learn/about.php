@@ -17,7 +17,7 @@
   <section class="panel stack" style="gap:8px" id="about-scope"><h2>收錄範圍</h2>
    <ul class="tips"><li>收錄 <?= $this->escape($this->cover_from) ?> 起的會議。</li>
     <li>有影片的會議，才有 AI 轉錄稿。</li>
-    <li>黨團協商約七成、委員會以外主辦的公聽會幾乎都不刊登公報，會一直是 AI 轉錄稿。</li>
+    <li>委員會以外主辦的公聽會幾乎都不刊登公報，會一直是 AI 轉錄稿。</li>
     <li>這幾種會議沒有段落目錄，只能從頭讀：全院委員會審查覆議案與不信任案、程序委員會、全院委員談話會，以及委員會審法案、業務報告的日子（公報版）。考察通常沒有紀錄。</li></ul></section>
   <section class="panel stack" style="gap:10px" id="about-marks"><h2>會議頁上的標示</h2>
    <h3 class="mkh">段落目錄</h3>

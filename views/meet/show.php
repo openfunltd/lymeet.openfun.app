@@ -97,7 +97,7 @@ try {
 }
 
 $ivodLive = $m->ivod_links[0] ?? 'https://ivod.ly.gov.tw/';
-$noGz = ($m->type === '黨團協商' or ($m->type === '公聽會' and !$m->committees));
+$noGz = ($m->type === '公聽會' and !$m->committees);
 $lyzer = null;
 if ($isGZ and in_array($m->type, ['委員會', '公聽會']) and $g['doc_id']) {
     $lyzer = 'https://lyzer.tw/gazettes/' . rawurlencode($g['doc_id']) . '/';
@@ -189,7 +189,7 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
     </ol></details><?php } elseif ($isGZ and $pdf) { ?><a href="<?= $e($pdf) ?>" target="_blank" rel="noopener">公報 PDF ↗</a><?php } ?><?php if ($offIvod) { ?><a href="<?= $e($offIvod) ?>" target="_blank" rel="noopener">IVOD ↗</a><?php } ?></div>
     <?php if ($lyzer or $lawtrace) { ?><div class="srcgrp ext"><span class="muted small">民間參考連結：</span><?php if ($lyzer) { ?><a href="<?= $e($lyzer) ?>" target="_blank" rel="noopener">AI 摘要（LYZER）↗</a><?php } ?><?php foreach ($lawtrace as $lt) { ?><a href="<?= $e($lt['url']) ?>" target="_blank" rel="noopener" title="在 LawTrace 比較這場審查的<?= $e($lt['name']) ?>各版本條文"><?= count($lawtrace) > 1 ? $e($lt['name']) . '條文比較' : '條文比較' ?>（LawTrace）↗</a><?php } ?></div><?php } ?>
   </div><?php } ?>
-  <?php if ($isAI and $noGz) { ?><div class="simbanner"><b>這類會議多半沒有公報</b>　黨團協商約七成、非委員會的公聽會幾乎都不刊登公報，這場會一直是 AI 轉錄稿，不能引用，只能分享連結。</div><?php } ?>
+  <?php if ($isAI and $noGz) { ?><div class="simbanner"><b>這類會議多半沒有公報</b>　非委員會主辦的公聽會幾乎都不刊登公報，這場會一直是 AI 轉錄稿，不能引用，只能分享連結。</div><?php } ?>
   <?php if ($this->from_ai and $isGZ) { ?><div class="banner ai landing"><span class="lbl">這個連結分享時還是 AI 轉錄稿</span><span>這段現在已換成公報正式紀錄，文字可能不同。請按時間旁的 ▶ 聽原音核對。</span></div><?php } ?>
 </div>
 
