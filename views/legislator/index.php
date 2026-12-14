@@ -9,7 +9,7 @@
     <span class="muted">黨籍</span><button type="button" class="chip btn" aria-pressed="true" data-ig="">全部</button><?php foreach ($this->parties as $short) { ?><button type="button" class="chip btn" aria-pressed="false" data-ig="<?= $this->escape($short) ?>"><?= $this->escape($short) ?></button><?php } ?>
   </div></div>
   <?php foreach ($groups as $g) { ?>
-  <section class="idxgrp"><h2><?= $this->escape($g['title']) ?><?php if ($g['active']) { ?><span class="count"><?= $g['active'] ?></span><?php } ?><?php if ($g['sub']) { ?><span class="muted small" style="margin-left:8px;font-weight:400"><?= $this->escape($g['sub']) ?></span><?php } ?><?php if ($g['gone']) { ?><span class="muted small" style="margin-left:8px;font-weight:400">另 <?= $g['gone'] ?> 位已離職，列在最後</span><?php } ?></h2>
+  <section class="idxgrp"><h2><?= $this->escape($g['title']) ?><?php if ($g['active']) { ?><span class="count">現任：<?= $g['active'] ?></span><?php } ?><?php if ($g['sub']) { ?><span class="muted small" style="margin-left:8px;font-weight:400"><?= $this->escape($g['sub']) ?></span><?php } ?><?php if ($g['gone']) { ?><span class="count">已卸任：<?= $g['gone'] ?></span><?php } ?></h2>
     <ul class="idxlist">
     <?php foreach ($g['people'] as $p) {
         // 分組標題已經是縣市／原住民／不分區政黨，列內只補選區號；依委員會分組時列完整選區
@@ -21,7 +21,7 @@
         $coms = $by === 'committee' ? array_diff($p['committees'], LegislatorHelper::STANDING) : $p['committees'];
         $meta = array_filter([$where, $p['short'], ($p['left'] and !$S) ? '' : implode('、', $coms)]);
     ?>
-      <li data-tx="<?= $this->escape($p['name'] . $p['area'] . implode('', $p['committees'])) ?>" data-g="<?= $this->escape($p['short']) ?>"><a class="linkish" href="/legislator/<?= rawurlencode($p['name']) ?>"><?= $this->escape($p['name']) ?></a><span class="meta"><?= $this->escape(implode('・', $meta)) ?><?php if ($p['left']) { ?>・<b>已離職</b>（<?= trim(SiteHelper::ymd(str_replace('/', '-', $p['leftDate'])) . ' ' . $this->escape($p['leftReason'])) ?>）<?php } ?></span></li>
+      <li data-tx="<?= $this->escape($p['name'] . $p['area'] . implode('', $p['committees'])) ?>" data-g="<?= $this->escape($p['short']) ?>"><a class="linkish" href="/legislator/<?= rawurlencode($p['name']) ?>"><?= $this->escape($p['name']) ?></a><span class="meta"><span><?= $this->escape(implode('・', $meta)) ?><?php if ($p['left']) { ?>・<b>已離職</b>（<?= trim(SiteHelper::ymd(str_replace('/', '-', $p['leftDate'])) . ' ' . $this->escape($p['leftReason'])) ?>）<?php } ?></span></span></li>
     <?php } ?>
     </ul></section>
   <?php } ?>
