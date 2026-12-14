@@ -4,15 +4,15 @@ $today_meets = $this->today_meets;
 $live_n = count(array_filter($today_meets, fn($m) => !empty($m->is_live)));
 $next_days = $this->next_days;
 $next_total = array_sum(array_map('count', $next_days));
-$this->description = '不用等公報。會議影片上架後就有 AI 逐字稿，分段對照影片，當天掌握立法院討論什麼。';
+$this->description = '不用等公報，用 AI 轉錄稿對照影片看會議。';
 ?>
 <?= $this->partial('common/header') ?>
 <div class="stack" style="gap:48px">
   <section class="homeband">
    <div class="heroL">
     <h1>立法院今天在討論什麼？</h1>
-    <p class="lead">不用等公報。會議影片上架後就有 AI 逐字稿，分段對照影片，當天掌握立法院討論什麼。</p>
-    <p class="aiwarn">AI 自動轉錄可能有誤，要引用請以立法院公報為準。</p>
+    <p class="lead">不用等公報，用 AI 轉錄稿對照影片看會議。</p>
+    <p class="aiwarn">AI 轉錄稿非官方紀錄，引用請以公報為準。</p>
     <form id="bigsearch" action="/search" method="get" role="search"><div class="searchbox big"><input id="bq" type="search" name="q" placeholder="例如：菸害防制法、海洋委員會、林淑芬" aria-label="搜尋法案、議題或立委"><button>搜尋</button></div></form>
     <?php if ($this->examples) { ?><div class="row small"><span class="exlab">立法院最近 7 天常討論</span><?php foreach ($this->examples as $x) { ?><a class="chip btn" href="/search?q=<?= rawurlencode($x) ?>"><?= $this->escape($x) ?></a><?php } ?></div><?php } ?>
     <a class="firstvisit" href="/learn"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h5a2 2 0 0 1 2 2V16a1.6 1.6 0 0 0-1.6-1.6H3zM17 4.5h-5a2 2 0 0 0-2 2V16a1.6 1.6 0 0 1 1.6-1.6H17z" fill="none" stroke="#6158ca" stroke-width="1.5" stroke-linejoin="round"></path></svg><span>第一次看立法院的會議紀錄？</span><b>先看立法院怎麼運作 →</b></a>

@@ -18,7 +18,7 @@ if (isset($this->today_meets)) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title><?= $this->escape($title) ?></title>
-  <meta name="description" content="<?= $this->escape($this->description ?? '不用等公報。會議影片上架後就有 AI 逐字稿，分段對照影片，當天掌握立法院討論什麼。') ?>">
+  <meta name="description" content="<?= $this->escape($this->description ?? '不用等公報，用 AI 轉錄稿對照影片看會議。') ?>">
   <meta property="og:type" content="website">
   <meta property="og:title" content="<?= $this->escape($title) ?>">
   <meta property="og:description" content="<?= $this->escape($this->description ?? '') ?>">
