@@ -104,7 +104,16 @@ class MeetController extends MiniEngine_Controller
         $ai_versions = MeetHelper::aiVersions($id);
         $ai_version = null;
         $gazette = null;
-        $ver = $_GET['ver'] ?? '';
+        // 版本：公報出來就只看公報版；沒有公報、有 AI修正 就用 AI修正。/debug 開啟後才能用 ?ver=／?view= 切換
+        $debug = SiteHelper::isDebug();
+        $ver = $debug ? ($_GET['ver'] ?? '') : '';
+        if (!$debug and $docs) {
+            $view = 'gazette';
+        }
+        $shown = MeetHelper::displayAiVersions($ai_versions);
+        if ($ver === '' and !$docs and isset($shown['AI修正']) and !($debug and isset($_GET['view']))) {
+            $ver = $shown['AI修正']->版本;
+        }
         if ($ver !== '' and isset($ai_versions[$ver])) {
             $av = MeetHelper::aiVersion($id, $ver, $day);
             if ($av and $av['blocks']) {
@@ -230,6 +239,7 @@ class MeetController extends MiniEngine_Controller
         $this->view->ai_versions = $ai_versions;
         $this->view->ai_version = $ai_version;
         $this->view->has_docs = (bool)$docs;
+        $this->view->debug = $debug;
         $this->view->pdfs = $ai_version ? [] : MeetHelper::gazettePdfs($meet);   // AI 版本不是公報，不列公報 PDF
         $this->view->bills = ($gazette or $ai or $meet->status !== 'novideo') ? MeetHelper::billsOfMeet($meet) : [];
         $this->view->from_ai = ($_GET['from'] ?? '') === 'ai';

@@ -5,6 +5,12 @@
  */
 class SiteHelper
 {
+    /** /debug 開關（cookie lymeet_debug=1）：開了才能在會議頁切換公報／AI轉錄／AI修正版本 */
+    public static function isDebug()
+    {
+        return ($_COOKIE['lymeet_debug'] ?? '') === '1';
+    }
+
     const WD = ['日', '一', '二', '三', '四', '五', '六'];
 
     const PARTY_SHORT = ['中國國民黨' => '國民黨', '民主進步黨' => '民進黨', '台灣民眾黨' => '民眾黨', '台灣團結聯盟' => '台聯'];

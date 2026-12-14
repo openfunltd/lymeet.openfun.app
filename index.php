@@ -6,6 +6,9 @@ MiniEngine::dispatch(function($uri) {
     if ($path == '/robots.txt') {
         return ['index', 'robots'];
     }
+    if ($path == '/debug') {
+        return ['index', 'debug'];
+    }
     if ($path == '/meets') {
         return ['meet', 'index'];
     }

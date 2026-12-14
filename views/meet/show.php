@@ -5,6 +5,8 @@ $ai = $this->ai;
 $isAI = ($this->view_mode === 'ai' and $ai);
 $isGZ = (bool)$g;
 $aiv = $this->ai_version ?? null;   // ?ver= 的 AI 逐字稿處理版本：借用公報版畫法，但不是公報
+// 段落目錄旁的版本標記：公報／AI轉錄（原始-N、逐支影片）／AI修正（終結版-N）
+$verTag = $aiv ? (preg_match('#^終結版#u', $aiv->版本) ? 'AI修正' : (preg_match('#^原始#u', $aiv->版本) ? 'AI轉錄' : 'AI ' . $aiv->版本)) : ($isAI ? 'AI轉錄' : '公報');
 $hasText = ($isAI or $isGZ);
 $seg = MeetHelper::isSeg($m);
 $this->body_class = 'meet-page';
@@ -130,9 +132,9 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
 <div class="meethead mband <?= ($isAI or $aiv) ? 'ai' : 'gz' ?>">
   <div class="row"><?= SiteHelper::statusTag($m) ?><?= SiteHelper::kind($m) ?></div>
   <h1><?= $e($m->title) ?></h1>
-  <?php $shownVers = MeetHelper::displayAiVersions((array)$this->ai_versions); if ($shownVers) { $vq = fn($p) => '/meet/' . rawurlencode($m->id) . '?' . http_build_query(array_filter(['date' => $day] + $p)); ?><nav class="daytabs verstabs" aria-label="逐字稿版本（測試中）"><span class="muted small">版本（測試中）：</span>
+  <?php $shownVers = MeetHelper::displayAiVersions((array)$this->ai_versions); if ($this->debug and ($shownVers or $this->has_docs)) { $vq = fn($p) => '/meet/' . rawurlencode($m->id) . '?' . http_build_query(array_filter(['date' => $day] + $p)); ?><nav class="daytabs verstabs" aria-label="逐字稿版本（debug）"><span class="muted small">版本（debug）：</span>
+    <?php if ($this->has_docs) { ?><a class="chip btn <?= (!$aiv and !$isAI) ? 'on' : '' ?>" aria-pressed="<?= (!$aiv and !$isAI) ? 'true' : 'false' ?>" href="<?= $e($vq(['view' => 'gazette'])) ?>" title="立法院公報（最終確認版）">公報</a><?php } ?>
     <?php foreach ($shownVers as $label => $vv) { $vn = $vv->版本; $on = ($aiv and $aiv->版本 === $vn); ?><a class="chip btn <?= $on ? 'on' : '' ?>" aria-pressed="<?= $on ? 'true' : 'false' ?>" href="<?= $e($vq(['ver' => $vn])) ?>" title="<?= $e($vn . '：' . ($vv->版本說明 ?? '') . '｜逐字稿 ' . intval($vv->逐字稿段數 ?? 0) . ' 段、段落 ' . intval($vv->段落數 ?? 0) . ' 個') ?>"><?= $e($label) ?></a><?php } ?>
-    <?php if ($this->has_docs) { ?><a class="chip btn <?= (!$aiv and !$isAI) ? 'on' : '' ?>" aria-pressed="<?= (!$aiv and !$isAI) ? 'true' : 'false' ?>" href="<?= $e($vq(['view' => 'gazette'])) ?>" title="立法院公報（最終確認版）">公報版</a><?php } ?>
     <?php if ($aiv and !isset(array_flip(array_map(fn($v) => $v->版本, $shownVers))[$aiv->版本])) { ?><span class="chip btn on" title="<?= $e($aiv->版本說明 ?? '') ?>">AI <?= $e($aiv->版本) ?></span><?php } ?>
   </nav><?php } ?>
   <?php if ($isGZ and $gzVol) { ?><div class="bigline"><span class="small">公報</span><span class="bignum"><?= $e($gzVol) ?></span><?php if ($wholeMeet and count($g['docs']) > 1) { ?><span class="small muted">共 <?= count($g['docs']) ?> 份文件</span><?php } elseif ($pageText) { ?><span class="small muted">這份文件第 <?= $e($pageText) ?> 頁</span><?php } ?></div>
@@ -299,8 +301,8 @@ if ($units) {
 <?php } ?>
 
 <div class="meetgrid <?= $hasVid ? 'hasvid' : '' ?>"<?= ($isGZ and !empty($g['jump_doc'])) ? ' data-jump-doc="doc-' . $e($g['jump_doc']) . '"' : '' ?>>
-  <button type="button" class="tocbtn" data-act="mtoc">段落目錄 ☰</button>
-  <aside class="toc" aria-label="段落目錄"><div class="tochead"><h3>段落目錄</h3><button type="button" class="linkish tocx" data-act="mtoc">關閉 ✕</button></div>
+  <button type="button" class="tocbtn" data-act="mtoc">段落目錄 <span class="vertag <?= $verTag === '公報' ? 'gz' : 'ai' ?>"><?= $e($verTag) ?></span> ☰</button>
+  <aside class="toc" aria-label="段落目錄"><div class="tochead"><h3>段落目錄 <span class="vertag <?= $verTag === '公報' ? 'gz' : 'ai' ?>" title="目前顯示的逐字稿版本"><?= $e($verTag) ?></span></h3><button type="button" class="linkish tocx" data-act="mtoc">關閉 ✕</button></div>
   <?php if ($isGZ and $units) { ?>
     <?php if (($m->segmenter ?? '') === '委員會預算審查') { $orgs = []; foreach ($units as $u) { foreach ($u['items'] as $it) { if ($it['kind'] === 'group') { $orgs[SectionHelper::name($it['label'])] = true; } } } if (count($orgs) > 1) { ?>
     <div class="tocorg"><label class="muted small">機關 <select data-tocorg><option value="">全部</option><?php foreach (array_keys($orgs) as $o) { ?><option value="<?= $e($o) ?>"><?= $e($o) ?></option><?php } ?></select></label><span class="muted small">依主席宣告的機關分組，可能不完整</span></div>

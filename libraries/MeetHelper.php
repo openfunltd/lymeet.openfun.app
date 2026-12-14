@@ -642,8 +642,8 @@ class MeetHelper
 
     /**
      * 版本列上要給人看的 AI 版本（測試階段只留兩個，2026-12-14 Ronny）：
-     *   AI 轉錄版＝原始-N（whisper 原文不套規則，同一場多支影片依時間接起來）
-     *   AI 終極版＝最新的終結版-N（LLM 整理，盡量接近公報、有段落）
+     *   AI轉錄＝原始-N（whisper 原文不套規則，同一場多支影片依時間接起來）
+     *   AI修正＝最新的終結版-N（LLM 整理，盡量接近公報、有段落）
      * 同一類取編號最大的。其他版本（規則層…）不列，但 ?ver= 直接帶還是可以看。回傳 [顯示名稱 => 版本資料]
      */
     public static function displayAiVersions(array $versions)
@@ -651,14 +651,14 @@ class MeetHelper
         $pick = [];
         foreach ($versions as $vn => $v) {
             if (preg_match('#^(原始|終結版)-(\d+)$#u', $vn, $m)) {
-                $label = $m[1] === '原始' ? 'AI 轉錄版' : 'AI 終極版';
+                $label = $m[1] === '原始' ? 'AI轉錄' : 'AI修正';
                 if (!isset($pick[$label]) or intval($m[2]) > $pick[$label][0]) {
                     $pick[$label] = [intval($m[2]), $v];
                 }
             }
         }
         $out = [];
-        foreach (['AI 轉錄版', 'AI 終極版'] as $label) {
+        foreach (['AI轉錄', 'AI修正'] as $label) {
             if (isset($pick[$label])) {
                 $out[$label] = $pick[$label][1];
             }

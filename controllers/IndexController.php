@@ -101,11 +101,26 @@ class IndexController extends MiniEngine_Controller
         return $count;
     }
 
+    /** /debug：開關 debug（cookie），開啟後會議頁可以切換公報／AI轉錄／AI修正版本 */
+    public function debugAction()
+    {
+        $set = $_GET['set'] ?? '';
+        if (in_array($set, ['on', 'off'], true)) {
+            $secure = (($_SERVER['HTTPS'] ?? '') !== '' and $_SERVER['HTTPS'] !== 'off') or (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+            setcookie('lymeet_debug', $set === 'on' ? '1' : '', [
+                'expires' => $set === 'on' ? time() + 365 * 86400 : time() - 3600,
+                'path' => '/', 'secure' => $secure, 'httponly' => true, 'samesite' => 'Lax',
+            ]);
+            return $this->redirect('/debug');
+        }
+        $this->view->debug = SiteHelper::isDebug();
+    }
+
     public function robotsAction()
     {
         header('Content-Type: text/plain');
         // 搜尋、公報文件分頁、影片切換這些帶參數的頁面不給爬，一場院會 26 份文件乘上全站會把 LYAPI 打爆
-        echo "User-agent: *\nCrawl-delay: 10\nDisallow: /search\nDisallow: /*?doc=\nDisallow: /*?view=\nDisallow: /*?ivod=\nDisallow: /*?page=\nDisallow: /*?before=\n";
+        echo "User-agent: *\nCrawl-delay: 10\nDisallow: /search\nDisallow: /*?doc=\nDisallow: /*?view=\nDisallow: /*?ivod=\nDisallow: /*?page=\nDisallow: /*?before=\nDisallow: /debug\n";
         return $this->noview();
     }
 }
