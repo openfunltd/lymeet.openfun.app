@@ -142,6 +142,15 @@ class TranscriptHelper
         return ['blocks' => $blocks, 'toc' => $toc, 'sentences' => count($sentences), 'named' => $named, 'names' => $names, 'coverage' => $coverage];
     }
 
+    /** 原住民族立委名字後面的族名（「鄭天財Sra Kacaw」「伍麗華Saidhai‧Tahovecahe」），中間可能有空白或間隔號 */
+    const INDIGENOUS = '(?:[A-Za-z][A-Za-z‧·．\'\- 　]*[A-Za-z])?';
+
+    /** 族名的分隔（半形／全形空白、‧·．）統一成「‧」，跟 LYAPI 委員姓名比對用 */
+    public static function legKey($name)
+    {
+        return preg_replace('#(?<=[A-Za-z])[ 　‧·．]+(?=[A-Za-z])#u', '‧', trim((string)$name));
+    }
+
     /** 「林委員德福」→「林德福」、「卓院長榮泰」→「卓榮泰」；其他原樣 */
     public static function cleanName($raw)
     {
@@ -149,7 +158,7 @@ class TranscriptHelper
         if (preg_match('#^(.{1,2})委員(.+)$#u', $raw, $m)) {
             return $m[1] . $m[2];
         }
-        if (preg_match('#^(.{2,4})委員$#u', $raw, $m)) {
+        if (preg_match('#^(\p{Han}{2,4}' . self::INDIGENOUS . ')委員$#u', $raw, $m)) {
             return $m[1];
         }
         if (preg_match('#^(.{1,3}?)副?(?:' . self::OFFICIAL_TITLES . ')(.{1,8})$#u', $raw, $m)) {
@@ -168,7 +177,7 @@ class TranscriptHelper
             return '主席';
         }
         $raw = trim(preg_replace('#[（(].*$#u', '', (string)$raw));
-        if (!$org and preg_match('#^(.{1,2}委員.{1,3}|.{2,4}委員)$#u', $raw) and !preg_match('#(主任|副主任|代理主任)委員#u', $raw)) {
+        if (!$org and preg_match('#^(.{1,2}委員\p{Han}{1,3}' . self::INDIGENOUS . '|\p{Han}{2,4}' . self::INDIGENOUS . '委員)$#u', $raw) and !preg_match('#(主任|副主任|代理主任)委員#u', $raw)) {
             return '委員';
         }
         if ($org or preg_match('#委員#u', $raw)) {

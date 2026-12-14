@@ -90,11 +90,11 @@ class SectionHelper
             return self::procName($n);
         }
         if ($item['kind'] === 'person') {
-            [$disp] = SiteHelper::parseSpeaker(preg_split('#[ 　]#u', $n)[0]);
+            [$disp] = SiteHelper::parseSpeaker(preg_split('#(?<![A-Za-z])[ 　]|[ 　](?![A-Za-z])#u', $n)[0]);
             if (preg_match('#^(.+?)聯合#u', $n, $j)) {
                 return implode('、', array_map(fn($x) => preg_replace('#委員#u', '', $x), explode('及', $j[1]))) . '（聯合質詢）';
             }
-            $rest = trim(mb_substr($n, mb_strlen(preg_split('#[ 　]#u', $n)[0])));
+            $rest = trim(mb_substr($n, mb_strlen(preg_split('#(?<![A-Za-z])[ 　]|[ 　](?![A-Za-z])#u', $n)[0])));
             return ($disp ?: $n) . ($rest !== '' ? '　' . $rest : '');
         }
         if ($item['kind'] === 'attachment') {
@@ -146,8 +146,9 @@ class SectionHelper
             $names = array_map(fn($x) => preg_replace('#委員#u', '', $x), explode('及', $j[1]));
             return '<span class="tperson">' . SiteHelper::e(implode('、', $names)) . '<span class="tparty">聯合質詢</span></span>';
         }
-        $first = preg_split('#[ 　]#u', $n)[0];
+        $first = preg_split('#(?<![A-Za-z])[ 　]|[ 　](?![A-Za-z])#u', $n)[0];
         [$disp, $role, $person] = SiteHelper::parseSpeaker($first);
+        $person = $person ? TranscriptHelper::legKey($person) : $person;
         $party = ($person and isset($parties[$person])) ? '<span class="tparty">' . SiteHelper::e(SiteHelper::partyShort($parties[$person])) . '</span>' : '';
         return '<span class="tperson">' . SiteHelper::e($disp ?: $n) . $party . $cont . '</span>';
     }
@@ -158,7 +159,7 @@ class SectionHelper
         if ($item['kind'] !== 'person') {
             return null;
         }
-        $first = preg_split('#[ 　]#u', self::name($item['label']))[0];
+        $first = preg_split('#(?<![A-Za-z])[ 　]|[ 　](?![A-Za-z])#u', self::name($item['label']))[0];
         return SiteHelper::parseSpeaker($first)[2];
     }
 }

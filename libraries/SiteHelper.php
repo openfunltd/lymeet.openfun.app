@@ -570,10 +570,10 @@ class SiteHelper
         if (strpos($sp, '主席') === 0) {
             return ['主席', '主席', null];
         }
-        if (preg_match('#^(.)委員(.{1,3})$#u', $sp, $m)) {
+        if (preg_match('#^(.)委員(\p{Han}{1,3}' . TranscriptHelper::INDIGENOUS . ')$#u', $sp, $m)) {
             return [$m[1] . $m[2] . ' 委員', '立委', $m[1] . $m[2]];
         }
-        if (preg_match('#^(.{2,4})委員$#u', $sp, $m)) {
+        if (preg_match('#^(\p{Han}{2,4}' . TranscriptHelper::INDIGENOUS . ')委員$#u', $sp, $m)) {
             return [$m[1] . ' 委員', '立委', $m[1]];
         }
         if (preg_match('#^(.)(' . TranscriptHelper::OFFICIAL_TITLES . ')(.{1,3})$#u', $sp, $m)) {

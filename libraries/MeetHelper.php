@@ -687,8 +687,9 @@ class MeetHelper
             $title = null;
             if ($raw === '主席') {
                 [$name, $role] = ['主席', '主席'];
-            } elseif (preg_match('#^(\p{Han})委員(\p{Han}{1,3})$#u', $raw, $mm)) {
-                [$name, $role] = [$mm[1] . $mm[2], '委員'];
+            } elseif (TranscriptHelper::roleOf($raw) === '委員') {
+                // 「王委員正旭」「鄭天財Sra Kacaw委員」（原住民族立委的族名）
+                [$name, $role] = [TranscriptHelper::cleanName($raw), '委員'];
             } elseif ($raw === '在場人員' or $raw === '') {
                 [$name, $role] = [$raw ?: '在場人員', '其他'];
             } else {

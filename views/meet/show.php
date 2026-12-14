@@ -84,10 +84,14 @@ $wholeMeet = ($isGZ && !empty($g['single']));
 // 黨籍（那場會議所屬屆的黨籍）
 $parties = [];
 $photos = [];
+$legCanon = [];
 try {
     foreach (LegislatorHelper::listTerm($m->term ?: MeetHelper::defaultTerm()) as $nm => $p) {
         $parties[$nm] = $p['party'];
         $photos[$nm] = $p['photo'];
+        // 族名分隔寫法不一（AI 逐字稿「伍麗華Saidhai Tahovecahe」、委員資料「伍麗華Saidhai‧Tahovecahe」）：對回委員資料的姓名
+        $legCanon[TranscriptHelper::legKey($nm)] = $nm;
+        $parties[TranscriptHelper::legKey($nm)] = $p['party'];
     }
 } catch (Exception $ex) {
 }
@@ -395,6 +399,9 @@ if ($units) {
         }
         $speaker = trim((string)($b->發言者 ?? ''));
         $role = $b->發言者身分 ?? '';
+        if ($role === '委員') {
+            $speaker = $legCanon[TranscriptHelper::legKey($speaker)] ?? $speaker;
+        }
         $isRec = (!in_array($kind, ['發言', '主席程序']) or $speaker === '');
         $isChair = ($role === '主席' or strpos($speaker, '主席') === 0);
         // 主席是誰：公報發言者已經是人名就用它；只寫「主席」（AI 版、舊公報）用這天的主席
