@@ -1,7 +1,7 @@
 <?php $T = $this->term; $by = $this->by; $S = $this->session; $groups = $this->groups; ?>
 <?= $this->partial('common/header') ?>
 <div class="stack idxpage">
-  <div class="stack" style="gap:6px"><h1>立委</h1><p class="muted">第 <?= $T ?> 屆（<?= LegislatorHelper::YEARS[$T] ?>）的立委，<?= $by === 'committee' ? '依第 ' . $S . ' 會期參加的常設委員會分組' : '依選區分組，不分區依政黨分組' ?>。每位立委一頁，列出他在哪些會議發言、說了什麼。可以輸入名字、選區或委員會。要找部長或其他官員，請用上方搜尋。</p></div>
+  <div class="stack" style="gap:6px"><h1>立委</h1></div>
   <div class="idxtools"><input type="search" class="idxq" placeholder="輸入名字、選區或委員會" aria-label="輸入名字、選區或委員會"><div class="filters" style="margin:0">
     <div class="filters" style="margin:0 0 8px;width:100%"><span class="muted">屆別</span><?php foreach (LegislatorHelper::TERMS as $t) { ?><a class="chip btn" aria-pressed="<?= $t === $T ? 'true' : 'false' ?>" href="/legislators?term=<?= $t ?><?= $by === 'committee' ? '&amp;by=committee' : '' ?>">第 <?= $t ?> 屆<span class="muted small" style="margin-left:4px"><?= LegislatorHelper::YEARS[$t] ?></span></a><?php } ?></div>
     <div class="filters" style="margin:0 0 8px;width:100%"><span class="muted">分組</span><a class="chip btn" aria-pressed="<?= $by === 'area' ? 'true' : 'false' ?>" href="/legislators?term=<?= $T ?>">依選區</a><a class="chip btn" aria-pressed="<?= $by === 'committee' ? 'true' : 'false' ?>" href="/legislators?term=<?= $T ?>&amp;by=committee">依委員會</a></div>

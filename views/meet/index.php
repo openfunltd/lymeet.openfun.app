@@ -33,7 +33,7 @@ $sec = function($id, $title, $sub, $days, $limit = 0) {
 </div>
 <?php } else { ?>
 <div class="stack">
-   <div class="stack" style="gap:6px"><h1>會議</h1><p class="muted">今天、最近和已排定的會議，也可以往前找更早的會議。整場會議轉錄完成後，AI 轉錄稿會一次放上來。公報出版後，會自動換成正式紀錄。</p></div>
+   <div class="stack" style="gap:6px"><h1>會議</h1></div>
    <div class="panel topfilter"><?= $this->partial('common/filter-bar', ['id' => 'mt', 'meets' => $this->all_meets]) ?></div>
    <?= $sec('mt-today', '今天', SiteHelper::fmtFull($this->today), $this->today_meets ? [$this->today => $this->today_meets] : []) ?>
    <?= $sec('mt-recent', '最近 3 天', '可以看 AI 轉錄稿', $this->recent_days) ?>
