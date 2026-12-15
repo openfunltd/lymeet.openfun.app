@@ -812,6 +812,9 @@ class MeetHelper
         return $units;
     }
 
+    /** 內插的發言夾在相距這麼多秒以內的兩個實際時間點之間，就當成準的 */
+    const SURE_GAP = 60;
+
     /**
      * 目前文件裡各則發言的影片時間：發言編號 → ['start' => 秒數(影片內), 'ivod' => id, 'estimated' => bool, 'iso' => 真實時間]
      */
@@ -828,6 +831,29 @@ class MeetHelper
                 'estimated' => !in_array($b->時間來源 ?? '', ['clip', 'ai-transcript']),   // Clip 起點、AI 逐字稿對到的是實際時間
                 'iso' => $b->發言時間 ?? null,
             ];
+        }
+        // 依字數內插的發言：前後兩個實際時間點（AI 逐字稿對到、Clip 起點）在同一支影片、相距不到 SURE_GAP 秒，
+        // 誤差不會超過這個間隔，不標「約」（沒對到的多半是一來一往的短句，夾在對到的發言中間）
+        $keys = array_keys($times);
+        $prev = null;
+        $prev_of = [];
+        foreach ($keys as $k) {
+            $prev_of[$k] = $prev;
+            if (!$times[$k]['estimated']) {
+                $prev = $k;
+            }
+        }
+        $next = null;
+        foreach (array_reverse($keys) as $k) {
+            if (!$times[$k]['estimated']) {
+                $next = $k;
+                continue;
+            }
+            $p = $prev_of[$k];
+            if ($p !== null and $next !== null and $times[$p]['ivod'] === $times[$next]['ivod']
+                and $times[$next]['start'] - $times[$p]['start'] <= self::SURE_GAP) {
+                $times[$k]['estimated'] = false;
+            }
         }
         return $times;
     }
