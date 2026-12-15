@@ -5,10 +5,27 @@
      <dl class="profile">
       <div><dt>黨籍</dt><dd><?= SiteHelper::partyChip($info['party']) ?></dd></div>
       <div><dt>選區</dt><dd><?= $this->escape($info['area']) ?></dd></div>
-      <div><dt>委員會</dt><dd><?= $info['committees'] ? $this->escape(implode('、', $info['committees'])) : '—' ?></dd></div>
+      <div><dt>委員會</dt><dd><?php
+        // 最近一屆最後一個會期的委員會；滑鼠移過去（或點一下）展開各屆各會期的紀錄
+        $sess = $info['sessions'] ?? [];
+        $label = $info['committees'] ? implode('、', $info['committees']) : '—';
+        if ($sess and $info['committees']) {
+            $label = '第 ' . max(array_keys($sess)) . ' 會期 ' . $label;
+        }
+        $hist = [];
+        $by_term = $info['terms'];
+        krsort($by_term);
+        foreach ($by_term as $t => $ti) {
+            $ss = $ti['sessions'] ?? [];
+            krsort($ss);
+            foreach ($ss as $sp => $cs) {
+                $hist[] = '第 ' . $t . ' 屆第 ' . $sp . ' 會期：' . implode('、', $cs);
+            }
+        }
+        if (count($hist) > 1) { ?><span class="hoverlist" tabindex="0"><?= $this->escape($label) ?><span class="pop"><?php foreach ($hist as $h) { ?><span><?= $this->escape($h) ?></span><?php } ?></span></span><?php } else { ?><?= $this->escape($label) ?><?php } ?></dd></div>
       <div><dt>擔任立委</dt><dd><?php $first = true; foreach ($info['terms'] as $t => $ti) { ?><?= $first ? '' : '<br>' ?>第 <?= $t ?> 屆・<?= SiteHelper::partyChip($ti['party']) ?><?= $ti['left'] ? '（' . SiteHelper::ymd(str_replace('/', '-', $ti['leftDate'])) . ' 離職）' : '' ?><?php $first = false; } ?></dd></div>
-     </dl><p class="muted small">資料來源：立法院開放資料。黨籍、選區、委員會是最近一屆的資料，委員會為該屆最後一個會期；黨籍是各屆屆末的黨籍。</p>
-     <div class="meta"><span>在 <?= $this->escape($this->meet_count ?? '—') ?> 場會議發言</span><?php if ($this->chair_count) { ?><span>擔任主席 <a class="linkish" href="<?= $self ?>?role=chair"><?= intval($this->chair_count) ?> 場</a></span><?php } ?></div></div>
+     </dl>
+     <div class="meta"><span>在 <?= $this->escape($this->meet_count ?? '—') ?> 場會議發言（限本站收錄）</span><?php if ($this->chair_count) { ?><span>擔任主席 <a class="linkish" href="<?= $self ?>?role=chair"><?= intval($this->chair_count) ?> 場</a></span><?php } ?></div></div>
    <section><div class="sechead"><h2><?= $this->chair ? '擔任主席的會議' : '有發言的會議' ?></h2><form class="filters" style="margin:0" method="get" action="<?= $self ?>"><input id="pf" name="q" type="search" value="<?= $this->escape($this->q) ?>" placeholder="在發言裡找議題" aria-label="在發言裡找議題" style="border:1px solid var(--line-strong);border-radius:4px;padding:4px 8px;background:var(--surface);color:var(--ink)">
       <label class="muted">身分 <select name="role" onchange="this.form.submit()"><option value="">委員發言</option><option value="chair" <?= $this->chair ? 'selected' : '' ?>>擔任主席</option></select></label>
       <label class="muted">時間 <select id="pd" name="days" onchange="this.form.submit()"><option value="">不限</option><?php foreach ([3, 7, 30, 90] as $d) { ?><option value="<?= $d ?>" <?= $this->days == $d ? 'selected' : '' ?>>最近 <?= $d ?> 天</option><?php } ?></select></label><button class="act" type="submit" aria-label="找" title="找" style="display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></form></div>

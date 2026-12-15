@@ -184,6 +184,9 @@ body:not([data-era="ad"]) .era-ad,body[data-era="ad"] .era-roc{display:none}
 .profile div{display:flex;gap:8px}
 .profile dt{color:var(--muted)}
 .profile dd{margin:0;font-weight:500}
+.hoverlist{position:relative;cursor:help;border-bottom:1px dotted var(--muted)}
+.hoverlist .pop{display:none;position:absolute;left:0;top:100%;z-index:20;margin-top:4px;padding:8px 10px;background:var(--surface);border:1px solid var(--line-strong);border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.12);white-space:nowrap;font-weight:400;font-size:.875rem;flex-direction:column;gap:2px}
+.hoverlist:hover .pop,.hoverlist:focus .pop,.hoverlist:focus-within .pop{display:flex}
 details.more-speech summary{cursor:pointer;color:var(--link);margin-top:4px}
 .rounds{margin-top:4px}
 
