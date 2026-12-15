@@ -7,7 +7,7 @@ class LearnController extends MiniEngine_Controller
     {
         $this->view->nav = 'learn';
         $this->view->title = '立法院怎麼運作';
-        $this->view->description = '法案要經過院會、委員會，有時還有公聽會、黨團協商，最後在院會三讀通過，才成為法律。';
+        $this->view->description = '法案三讀通過、總統公布後，才成為法律。';
     }
 
     /** /about 關於資料 */

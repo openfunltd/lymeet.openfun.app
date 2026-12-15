@@ -3,13 +3,12 @@
 <div class="stack docpage" style="max-width:760px">
   <div class="doctabs" role="tablist"><a class="on" href="/learn" role="tab" aria-selected="true">立法院怎麼運作</a><a href="/about" role="tab" aria-selected="false">關於資料</a></div>
   <div class="stack" style="gap:8px"><h1>立法院怎麼運作</h1>
-   <p><?= $t('法案') ?>要經過院會、委員會，有時還有公聽會、黨團協商，最後在院會三讀通過，才成為法律。先認識每種會議，再看法案怎麼走。</p>
+   <p><?= $t('法案') ?>三讀通過、總統公布後，才成為法律。</p>
    <div class="toclist small"><a class="chip btn" href="#learn-meetings">每種會議在做什麼</a><a class="chip btn" href="#learn-law">法案怎麼變成法律</a><a class="chip btn" href="#learn-terms">會議紀錄裡常見的詞</a></div></div>
   <section class="panel stack" style="gap:12px" id="learn-meetings"><h2>每種會議在做什麼</h2>
-   <p style="margin:0">立法院有六種常見的會議。先認識它們，下一段再看一件法案會經過哪些會議。</p>
    <div class="roles"><h3>會議裡會出現的人</h3><div class="rgrid"><div class="rrow"><span class="mpill">立委</span><span>立法委員，人民選出來的代表。</span></div><div class="rrow"><span class="mpill">部會首長</span><span>行政院各部會的首長，例如部長、主委。</span></div><div class="rrow"><span class="mpill">黨團代表</span><span>各黨團派出來談判的立委。</span></div><div class="rrow"><span class="mpill">學者、團體代表</span><span>受邀來表達意見的專家和民間團體。</span></div><div class="rrow"><span class="mpill">官員</span><span>部會或其他機關的公務員。</span></div><div class="rrow"><span class="mpill">被提名人</span><span>總統提名、要經立法院同意才能上任的人選。</span></div><div class="rrow"><span class="mpill maybe">官員<small>有時</small></span><span>虛線框表示有時才會發言。</span></div></div></div>
    <div class="mcards"><div class="mcard"><h3><?= $t('院會') ?></h3><p class="mstepl">在法案流程：<b>一讀、二讀、三讀</b></p><p class="mdo">表決法案、<?= $t('質詢') ?>行政院，每週二、五開。</p><div class="mpills" aria-label="會發言的人"><span class="mpill">全體立委</span><span class="mpill">行政院院長、部會首長</span></div></div><div class="mcard"><h3><?= $t('委員會') ?></h3><p class="mstepl">在法案流程：<b>一讀後審查</b></p><p class="mdo">依領域分成 8 個小組，先審法案、審預算。</p><div class="mpills" aria-label="會發言的人"><span class="mpill">這個委員會的立委</span><span class="mpill"><?= $t('部會') ?>首長</span></div></div><div class="mcard"><h3><?= $t('聯席會議') ?></h3><p class="mstepl">在法案流程：<b>一讀後審查</b></p><p class="mdo">法案牽涉好幾個領域時，幾個委員會一起審。</p><div class="mpills" aria-label="會發言的人"><span class="mpill">幾個委員會的立委</span><span class="mpill">部會首長</span></div></div><div class="mcard"><h3><?= $t('公聽會') ?></h3><p class="mstepl">在法案流程：<b>委員會審查時</b></p><p class="mdo">審法案前，先聽各方意見。</p><div class="mpills" aria-label="會發言的人"><span class="mpill">委員會的立委</span><span class="mpill">學者、團體代表</span><span class="mpill">官員</span></div></div><div class="mcard"><h3><?= $t('黨團協商') ?></h3><p class="mstepl">在法案流程：<b>二讀前</b></p><p class="mdo">談有爭議的條文或院會議程。</p><div class="mpills" aria-label="會發言的人"><span class="mpill">各<?= $t('黨團') ?>的代表</span><span class="mpill maybe">其他立委<small>有時</small></span><span class="mpill maybe">官員<small>有時</small></span></div></div><div class="mcard"><h3><?= $t('全院委員會') ?></h3><p class="mstepl">在法案流程：<b>不在一般法案流程</b></p><p class="mdo">審大法官等的<?= $t('人事同意權') ?>，也審<?= $t('覆議案') ?>、<?= $t('不信任案') ?>。</p><div class="mpills" aria-label="會發言的人"><span class="mpill">全體立委</span><span class="mpill maybe">被提名人<small>有時</small></span></div></div></div>
-   <p class="src">出處：在做什麼、誰會發言：立法院職權行使法、立法院議事規則、議事流程研究・詞彙表、本專案的會議切分研究</p></section>
+   <p class="src">出處：在做什麼、誰會發言：立法院職權行使法、立法院議事規則</p></section>
   <section class="panel stack" style="gap:10px" id="learn-law"><h2>法案怎麼變成法律</h2>
    <p style="margin:0">送進立法院的案子叫<?= $t('議案') ?>；要訂立或修改法律的議案，就是法案。法案三讀通過、總統公布後，才成為法律。一部法律常同時有好幾件法案在修改它。</p>
    <figure class="lflow" style="margin:0"><svg viewBox="0 0 680 300" width="100%" role="img" aria-labelledby="lflow-t lflow-d"><title id="lflow-t">法案怎麼變成法律</title><desc id="lflow-d">上排淡紫色是院會，有一讀、二讀、三讀；下排淺灰色是院會以外，有委員會審查和黨團協商。實線路線是最常見的路，虛線是逕付二讀跳過審查、重付審查退回委員會。</desc>
@@ -29,7 +28,7 @@
 <circle cx="470" cy="280" r="6" class="lf-st1"/><text x="482" y="284" class="lf-s">院會</text><circle cx="540" cy="280" r="6" class="lf-st2"/><text x="552" y="284" class="lf-s">院會以外</text>
 </svg></figure>
    <ul class="tips" style="margin:0"><li>一讀、二讀、三讀合稱<?= $t('讀會') ?>，都在院會進行；委員會審查、公聽會、黨團協商在院會以外，發生在讀會之間。</li><li><?= $t('逕付二讀') ?>：一讀後不經委員會審查，直接進入二讀。</li><li><?= $t('重付審查') ?>：二讀時，院會決定把法案送回委員會再審。</li><li>同一件法案也可能排進院會好幾次，才真的討論、表決。每部法律的法案實際走過哪些步驟，看法律頁的「修法進度」。</li></ul>
-   <p class="src">出處：立法院職權行使法第 7–11 條、第 68–74-1 條；本專案的議事流程研究（findings/stage-terms/meeting-stages.md、census-data.md）</p></section>
+   <p class="src">出處：立法院職權行使法第 7–11 條、第 68–74-1 條</p></section>
   <section class="panel stack" style="gap:12px" id="learn-terms"><h2>會議紀錄裡常見的詞</h2>
    <p style="margin:0">會議頁上點這些詞，也會跳出同樣的說明。</p>
    <?php foreach ($groups as $gi => [$gname, $keys]) { $k0 = array_values(array_filter($keys, fn($k) => isset($terms[$k]))); ?>
