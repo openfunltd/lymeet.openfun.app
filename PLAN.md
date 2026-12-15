@@ -45,6 +45,10 @@ libraries/
 views/common/        header（頁首＋跑馬燈）、footer、meet-row（共用元件 MeetingRow）、filter-bar（FilterBar）
 ```
 
+## 給 AI agent 的說明檔
+
+- `skill.md`、`llms.txt`（根目錄）由 `index.php` 讀檔原樣輸出（`text/markdown`，不經 controller），告訴機器人本站沒有自己的資料、每頁背後用了哪些 API、金鑰去歐噴資料庫拿。頁面改了 API 呼叫，skill.md 第 3、4 段要同步改。
+
 ## 資料怎麼來（對應 LYAPI）
 
 | 畫面 | API |

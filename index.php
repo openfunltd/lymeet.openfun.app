@@ -1,6 +1,16 @@
 <?php
 include(__DIR__ . '/init.inc.php');
 
+// 給 AI agent 與程式讀的說明：讀檔原樣輸出，不經 controller、不快取
+$machine_docs = ['/skill.md' => 'skill.md', '/llms.txt' => 'llms.txt'];
+$machine_path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+if (isset($machine_docs[$machine_path])) {
+    header('Content-Type: text/markdown; charset=utf-8');
+    header('Cache-Control: no-store');
+    readfile(__DIR__ . '/' . $machine_docs[$machine_path]);
+    exit;
+}
+
 MiniEngine::dispatch(function($uri) {
     $path = urldecode(parse_url($uri, PHP_URL_PATH));
     if ($path == '/robots.txt') {

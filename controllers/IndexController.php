@@ -120,7 +120,10 @@ class IndexController extends MiniEngine_Controller
     {
         header('Content-Type: text/plain');
         // 搜尋、公報文件分頁、影片切換這些帶參數的頁面不給爬，一場院會 26 份文件乘上全站會把 LYAPI 打爆
-        echo "User-agent: *\nCrawl-delay: 10\nDisallow: /search\nDisallow: /*?doc=\nDisallow: /*?view=\nDisallow: /*?ivod=\nDisallow: /*?page=\nDisallow: /*?before=\nDisallow: /debug\n";
+        echo "# AI agents / crawlers: this site is a front-end over public APIs and has no data of its own.\n"
+            . "# Do not scrape. Read https://lymeet.openfun.app/skill.md for the API behind every page\n"
+            . "# and how to get an API key at https://data.openfun.tw (MCP: https://data.openfun.tw/mcp).\n";
+        echo "User-agent: *\nAllow: /skill.md\nAllow: /llms.txt\nCrawl-delay: 10\nDisallow: /search\nDisallow: /*?doc=\nDisallow: /*?view=\nDisallow: /*?ivod=\nDisallow: /*?page=\nDisallow: /*?before=\nDisallow: /debug\n";
         return $this->noview();
     }
 }
