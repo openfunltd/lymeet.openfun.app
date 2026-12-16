@@ -3,13 +3,16 @@
  * 法律：條號前面寫了法律名稱就照寫的；沒寫的用同一段發言前面提過的法律、這場議案只涉及的那一部，
  *   或只有一部法律的議案改到（或只有一部法律有）這一條；都判斷不了就不標（避免標錯）。
  * 版本排序照 LawTrace：現行條文 → 這段發言者自己的提案 → 審查會 → 院版（行政院、司法院…）→ 提案日期。
- * 資料：/meet/{id}/articles（lymeet 後端整理 LYAPI 的法律版本、條文對照表並快取）。 */
+ * 資料：/meet/{id}/articles（lymeet 後端整理 LYAPI 的法律版本、條文對照表並快取）。
+ * 法律頁（window.LYMEET_LAW）：修法進度卡片上的條號已經是 .art，卡片（.art-src）帶提案議案編號和比對日期，
+ *   顯示那天的條文和這張卡片上各提案的版本，資料 /law/{id}/articles。 */
 (function () {
   'use strict';
-  var MEET = window.LYMEET_MEET;
-  if (!MEET || !MEET.laws) return;
-  var lawIds = Object.keys(MEET.laws);
-  var date = MEET.docDay || MEET.day || MEET.date;
+  var MEET = window.LYMEET_MEET, LAW = window.LYMEET_LAW;
+  var LAWPAGE = !(MEET && MEET.laws);
+  if (LAWPAGE && !LAW) return;
+  var lawIds = LAWPAGE ? [] : Object.keys(MEET.laws);
+  var date = LAWPAGE ? null : (MEET.docDay || MEET.day || MEET.date);
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
   /* ---------- 條號 → 數字鍵（第二百八十六條 → 286、第二百七十二條之一 → 272-1） ---------- */
@@ -87,6 +90,25 @@
 
   /* ---------- 資料：一次抓頁面上所有條號；後來展開的發言再補抓 ---------- */
   var data = {}, asked = {}, pending = null;
+  // 法律頁：一張卡片一份資料（提案和比對日期不同），卡片的條號一次抓
+  var cards = [];
+  function cardOf(btn) { return LAWPAGE ? btn.closest('.art-src') : null; }
+  function dataOf(btn) {
+    var c = cardOf(btn);
+    return c ? (cards[c.dataset.i] || {}) : data;
+  }
+  function loadCard(c) {
+    if (c.dataset.i != null) return cards[c.dataset.i].p;
+    c.dataset.i = cards.length;
+    var slot = { laws: {} };
+    cards.push(slot);
+    var ks = Array.prototype.map.call(c.querySelectorAll('.art'), function (b) { return b.dataset.k; });
+    slot.p = fetch('/law/' + encodeURIComponent(LAW.id) + '/articles?b=' + encodeURIComponent(c.dataset.bills) + '&date=' + encodeURIComponent(c.dataset.date) + (c.dataset.passed ? '&passed=' + encodeURIComponent(c.dataset.passed) : '') + '&k=' + encodeURIComponent(ks.join(',')))
+      .then(function (r) { return r.json(); })
+      .then(function (j) { Object.keys(j.laws || {}).forEach(function (id) { slot.laws[id] = j.laws[id]; slot[id] = j.laws[id]; }); })
+      .catch(function () {});
+    return slot.p;
+  }
   function load() {
     var ks = Object.keys(found).filter(function (k) { return !asked[k]; });
     if (!ks.length) return Promise.resolve();
@@ -154,12 +176,19 @@
   var pop = null, hideT = null, showT = null, owner = null;
   function close() { if (pop) { pop.remove(); pop = null; owner = null; } }
   function render(btn) {
-    var l = data[btn.dataset.law], a = l && l.articles[btn.dataset.k];
+    var card = cardOf(btn), l = dataOf(btn)[btn.dataset.law], a = l && l.articles[btn.dataset.k];
+    var d = card ? card.dataset.date : date;
     var title = esc(l ? l.name : '') + ' ' + esc(btn.textContent.replace(/\s/g, ''));
     if (!a) return '<b>' + title + '</b><p class="muted">讀不到這一條的資料。</p>';
     var cur = norm(a.current), h = '<b>' + esc(l.name) + ' ' + esc(a.no || btn.textContent) + '</b>';
-    h += '<div class="art-sec">會議當天（' + roc(date) + '）的現行條文</div>';
+    h += '<div class="art-sec">' + (!card ? '會議當天（' + roc(d) + '）的現行條文' : card.dataset.label === '三讀前' ? '三讀前（' + roc(d) + '）的條文' : '現行條文') + '</div>';
     h += cur ? '<div class="art-cur">' + esc(cur) + '</div>' : '<p class="muted">當時還沒有這一條（提案新增）。</p>';
+    if (card && card.dataset.passed) {
+      var pt = norm(a.passed);
+      h += '<div class="art-sec">' + roc(card.dataset.passed) + ' 三讀通過的條文<span class="muted">　底色是新增、劃線是刪除</span></div>';
+      h += pt ? '<div class="art-txt">' + (pt === cur ? '<span class="muted">（文字沒有改）</span>' : diffLines(cur, pt)) + '</div>'
+        : '<p class="muted">' + (a.passed === undefined ? '讀不到三讀通過的版本。' : '三讀後沒有這一條（刪除，或這一條沒有通過）。') + '</p>';
+    }
     // 排序：發言者自己的提案 → 審查會 → 院版 → 提案日期
     var who = ((btn.closest('.speech') || {}).dataset || {}).who || '';
     who = who.split(' ')[0];
@@ -168,7 +197,7 @@
     var rank = function (x) { return (who.length >= 2 && x.by.indexOf(who) >= 0) ? 0 : x.review ? 1 : /院$/.test(x.by) ? 2 : 3; };
     items.sort(function (x, y) { return rank(x) - rank(y) || (x.date < y.date ? -1 : x.date > y.date ? 1 : 0); });
     if (items.length) {
-      h += '<div class="art-sec">這場會議議案的版本（' + a.proposals.length + ' 個提案' + (a.reviews.length ? '＋審查會' : '') + '）<span class="muted">　底色是新增、劃線是刪除</span></div>';
+      h += '<div class="art-sec">' + (card ? '這次修法提案的版本（' : '這場會議議案的版本（') + a.proposals.length + ' 個提案' + (a.reviews.length ? '＋審查會' : '') + '）<span class="muted">　底色是新增、劃線是刪除</span></div>';
       items.forEach(function (p, i) {
         var t = norm(p.text), same = t === cur;
         var label = esc(p.by) + (rank(p) === 0 ? '<span class="art-tag">發言者的版本</span>' : '') + (p.date ? '<span class="muted">　' + roc(p.date) + ' 提案</span>' : '');
@@ -178,7 +207,12 @@
       });
       if (items.length > 3) h += '<button type="button" class="linkish art-more">再顯示 ' + (items.length - 3) + ' 個版本</button>';
     } else {
-      h += '<p class="muted">這場會議的議案沒有修改這一條。</p>';
+      h += '<p class="muted">' + (card ? '這次修法的提案沒有修改這一條。' : '這場會議的議案沒有修改這一條。') + '</p>';
+    }
+    if (card) {
+      var lt = card.closest('.branch') && card.closest('.branch').querySelector('.bhead a[href*="lawtrace"]');
+      if (lt) h += '<a class="linkish more" href="' + esc(lt.href) + '" target="_blank" rel="noopener">在 LawTrace 看這次修法的條文對照 ↗</a>';
+      return h;
     }
     h += '<a class="linkish more" href="https://lawtrace.tw/law/compare?source=meet:' + encodeURIComponent(MEET.id) + ':' + encodeURIComponent(btn.dataset.law) + '" target="_blank" rel="noopener">在 LawTrace 看全部條文對照 ↗</a>';
     return h;
@@ -204,10 +238,11 @@
       var mb = e.target.closest('.art-more'); if (!mb) return;
       Array.prototype.forEach.call(pop.querySelectorAll('.art-p[hidden]'), function (x) { x.hidden = false; }); mb.remove();
     });
-    (pending || Promise.resolve()).then(function () {
+    var card = cardOf(btn);
+    (card ? loadCard(card) : (pending || Promise.resolve()).then(function () {
       var need = !(data[btn.dataset.law] && data[btn.dataset.law].articles[btn.dataset.k]);
       return need ? load() : null;
-    }).then(function () { if (owner === btn && pop) { pop.innerHTML = render(btn); place(btn); } });
+    })).then(function () { if (owner === btn && pop) { pop.innerHTML = render(btn); place(btn); } });
   }
   document.addEventListener('mouseover', function (e) {
     var b = e.target.closest && e.target.closest('.art'); if (!b) return;
@@ -227,6 +262,7 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
 
   /* ---------- 掃描：現有的發言，加上之後展開才載入的內文 ---------- */
+  if (LAWPAGE) return;   // 法律頁的條號在伺服器端就標好了，滑過才抓資料
   var scanAll = function (root) { Array.prototype.forEach.call((root || document).querySelectorAll('.speech .tx'), scan); };
   var start = function () { scanAll(); load(); };
   if (lawIds.length > 1) {

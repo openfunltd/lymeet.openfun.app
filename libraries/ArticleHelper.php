@@ -181,7 +181,21 @@ class ArticleHelper
      */
     public static function lookup($meet, $date, array $wanted)
     {
-        $laws = self::meetLaws($meet);
+        return self::lookupLaws(self::meetLaws($meet), $date, $wanted);
+    }
+
+    /**
+     * 法律頁「修法進度」一張卡片（一組修法）的條號：$bills 是卡片上的提案議案編號，$date 是要比對的現行條文日期
+     * （三讀的卡片用三讀前一天，審議中用今天）。回傳格式同 lookup。
+     */
+    public static function lookupBills($law_id, $name, array $bills, $date, array $keys, $passed = null)
+    {
+        return self::lookupLaws([$law_id => ['name' => $name, 'aliases' => self::aliases($name), 'bills' => $bills]], $date, [$law_id => $keys], $passed);
+    }
+
+    /** $laws：[法律編號 => ['name', 'aliases', 'bills' => [議案編號]]]；$wanted：[法律編號 => [條號鍵]] */
+    public static function lookupLaws(array $laws, $date, array $wanted, $passed = null)
+    {
         $out = [];
         foreach ($laws as $lid => $l) {
             if (empty($wanted[$lid])) {
@@ -192,6 +206,16 @@ class ArticleHelper
             $arts = [];
             foreach ($wanted[$lid] as $k) {
                 $arts[$k] = ['no' => $contents[$k]['no'] ?? null, 'current' => $contents[$k]['text'] ?? null, 'since' => $contents[$k]['since'] ?? null, 'proposals' => [], 'reviews' => []];
+            }
+            // 三讀的修法：$passed＝三讀日期，加上三讀通過（那天起的版本）的條文
+            if ($passed) {
+                [$pvid] = self::versionAt($lid, $passed);
+                $pc = ($pvid and $pvid !== $vid) ? self::contents($pvid) : [];
+                foreach ($arts as $k => &$a) {
+                    $a['passed'] = $pc[$k]['text'] ?? null;
+                    $a['no'] = $a['no'] ?: ($pc[$k]['no'] ?? null);
+                }
+                unset($a);
             }
             $seen = [];
             $add = function ($k, $bill, $row) use (&$arts, &$seen) {

@@ -40,6 +40,9 @@ MiniEngine::dispatch(function($uri) {
     if ($path == '/laws') {
         return ['law', 'index'];
     }
+    if (preg_match('#^/law/([^/]+)/articles$#u', $path, $m)) {
+        return ['law', 'articles', [$m[1]]];
+    }
     if (preg_match('#^/law/([^/]+)$#u', $path, $m)) {
         return ['law', 'show', [$m[1]]];
     }

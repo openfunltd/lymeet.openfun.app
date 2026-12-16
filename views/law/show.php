@@ -65,8 +65,18 @@ $info = function ($p) use ($person) {
         $html .= '<div class="props"><span class="muted small">提案</span>' . implode('', $items) . '</div>';
     }
     if ($a = $p['articles']) {
-        $s = count($a) > 10 ? implode('、', array_slice($a, 0, 10)) . '…等 ' . count($a) . ' 條' : implode('、', $a);
-        $html .= '<p class="small"><span class="muted">條文</span> ' . $this->escape($s) . '</p>';
+        // 條號滑過／點開：比對日期當時的現行條文，以及這張卡片上各提案怎麼改（static/js/articles.js，資料 /law/{id}/articles）
+        // 三讀的卡片比三讀前一天的條文（修法前），審議中的比今天的現行條文
+        $third = $p['kind'] === '三讀' && !empty($p['date']);
+        $cmp = $third ? date('Y-m-d', strtotime($p['date'] . ' -1 day')) : date('Y-m-d');
+        $arts = [];
+        foreach (array_slice($a, 0, 10) as $t) {
+            $k = ArticleHelper::key($t);
+            $arts[] = $k ? '<button type="button" class="art" data-law="' . $this->escape($this->code) . '" data-k="' . $k . '">' . $this->escape($t) . '</button>' : $this->escape($t);
+        }
+        $html .= '<p class="small art-src" data-bills="' . $this->escape(implode(',', array_keys($p['bills']))) . '" data-date="' . $cmp . '"'
+            . ' data-label="' . ($third ? '三讀前' : '目前') . '"' . ($third ? ' data-passed="' . $this->escape(substr($p['date'], 0, 10)) . '"' : '') . '><span class="muted">條文</span> ' . implode('、', $arts)
+            . (count($a) > 10 ? '…等 ' . count($a) . ' 條' : '') . '</p>';
     }
     return $html;
 };
@@ -104,4 +114,6 @@ $render = function ($p) use ($pm) {
    <section><p class="muted">這部法目前沒有審查會議、黨團協商或三讀會議的紀錄。</p></section>
    <?php } ?>
 </div>
+<script>window.LYMEET_LAW = <?= json_encode(['id' => $this->code, 'name' => $name], JSON_UNESCAPED_UNICODE) ?>;</script>
+<script src="/static/js/articles.js?v=<?= filemtime(MINI_ENGINE_ROOT . '/static/js/articles.js') ?>" defer></script>
 <?= $this->partial('common/footer') ?>
