@@ -40,9 +40,11 @@ class LawHelper
         }
         $reviewed = self::lastReviewed();
         $passed = self::lastPassed(array_column($out, 'code'));
+        $report = self::lastReport();
         foreach ($out as &$l) {
             $l['reviewed'] = $reviewed[$l['code']] ?? null;
             $l['passed'] = $passed[$l['code']] ?? null;
+            $l['report'] = $report[$l['code']] ?? null;
         }
         unset($l);
         // 預設依最近審查，沒有審查過的依最近三讀
@@ -96,6 +98,31 @@ class LawHelper
                 if (!empty($l->最新版本->日期)) {
                     $out[$l->法律編號] = $l->最新版本->日期;
                 }
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * 每部法最近一次審查報告的發布日期：提案來源是「審查報告」的議案，提案日期是委員會發文那天。一天抓一次。
+     * @return [法律編號 => 'Y-m-d']
+     */
+    public static function lastReport()
+    {
+        $out = [];
+        for ($page = 1; $page <= 10; $page ++) {
+            $qs = LYAPI::qs(['提案來源' => '審查報告', '屆:' => '8,11', 'sort' => '提案日期>', 'limit' => 1000, 'page' => $page,
+                'output_fields' => ['法律編號', '提案日期']]);
+            $res = LYAPI::cachedQuery("/bills?{$qs}", "審查報告的法律（第 {$page} 頁）");
+            foreach ($res->bills ?? [] as $b) {
+                foreach ((array)($b->法律編號 ?? []) as $c) {
+                    if (!empty($b->提案日期) and !isset($out[$c])) {
+                        $out[$c] = $b->提案日期;
+                    }
+                }
+            }
+            if ($page >= ($res->total_page ?? 0)) {
+                break;
             }
         }
         return $out;

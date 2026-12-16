@@ -89,23 +89,28 @@
     var q = $('.idxq', pg); var g = '';
     var run = function () {
       var t = q ? q.value.trim() : ''; var shown = 0;
-      $$('.idxlist li', pg).forEach(function (li) { var ok = (!t || (li.dataset.tx || '').indexOf(t) >= 0) && (!g || li.dataset.g === g); li.hidden = !ok; if (ok) shown++; });
+      $$('.idxlist li, .sorttbl tbody tr', pg).forEach(function (li) { var ok = (!t || (li.dataset.tx || '').indexOf(t) >= 0) && (!g || li.dataset.g === g); li.hidden = !ok; if (ok) shown++; });
       $$('.idxgrp', pg).forEach(function (sec) { sec.hidden = !$$('li', sec).some(function (li) { return !li.hidden; }); });
       var em = $('.idxempty', pg); if (em) em.hidden = shown > 0;
     };
     if (q) q.addEventListener('input', run);
     $$('[data-ig]', pg).forEach(function (b) { b.addEventListener('click', function () { g = b.dataset.ig; $$('[data-ig]', pg).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); run(); }); });
-    // 排序切換（法律列表）：日期新到舊，沒有日期的排最後；名稱依筆畫
+    // 表格排序（法律列表）：點表頭排序，再點一次反過來；日期第一次點是新到舊、名稱依筆畫；沒有日期的永遠排最後
     var col = window.Intl && Intl.Collator ? new Intl.Collator('zh-Hant-TW-u-co-stroke') : null;
-    $$('[data-isort]', pg).forEach(function (b) { b.addEventListener('click', function () {
-      var k = b.dataset.isort; var ul = $('.idxlist', pg); if (!ul) return;
-      $$('[data-isort]', pg).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-      $$('li', ul).sort(function (x, y) {
-        if (k === 'name') return col ? col.compare(x.dataset.name, y.dataset.name) : (x.dataset.name < y.dataset.name ? -1 : 1);
+    $$('.sorttbl [data-sort]', pg).forEach(function (b) { b.addEventListener('click', function () {
+      var k = b.dataset.sort, th = b.closest('th'), tb = $('.sorttbl tbody', pg); if (!tb) return;
+      var desc = th.getAttribute('aria-sort') === 'none' ? k !== 'name' : th.getAttribute('aria-sort') === 'ascending';
+      $$('.sorttbl thead th', pg).forEach(function (x) { x.setAttribute('aria-sort', x === th ? (desc ? 'descending' : 'ascending') : 'none'); });
+      $$('tr', tb).sort(function (x, y) {
         var p = x.dataset[k] || '', q = y.dataset[k] || '';
-        return p === q ? 0 : (p < q ? 1 : -1);
-      }).forEach(function (li) { ul.appendChild(li); });
+        if (p === '' || q === '') return p === q ? 0 : (p === '' ? 1 : -1);
+        var c = k === 'name' && col ? col.compare(p, q) : (p === q ? 0 : (p < q ? -1 : 1));
+        return desc ? -c : c;
+      }).forEach(function (tr) { tb.appendChild(tr); });
     }); });
+    // 表頭固定在網站頁首下面：頁首高度會隨寬度換行改變
+    var hdr = $('header.site'), setH = function () { if (hdr) document.documentElement.style.setProperty('--hdr-h', hdr.offsetHeight + 'px'); };
+    setH(); window.addEventListener('resize', setH);
   })();
 
   /* ---------- 載入中：換頁時先畫灰色版面輪廓 ---------- */

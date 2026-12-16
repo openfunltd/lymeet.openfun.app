@@ -175,6 +175,14 @@ body:not([data-era="ad"]) .era-ad,body[data-era="ad"] .era-roc{display:none}
 .idxtools{display:flex;flex-direction:column;gap:12px}
 .idxtools .idxq{font:inherit;font-size:1rem;padding:10px 14px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);max-width:480px;color:var(--ink)}
 .idxgrp h2{font-size:1.125rem;padding-bottom:8px;border-bottom:2px solid var(--ink);margin-bottom:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sorttbl{width:100%;border-collapse:separate;border-spacing:0;font-size:.9375rem}
+.sorttbl thead th{position:sticky;top:var(--hdr-h,56px);z-index:2;background:var(--surface);border-bottom:2px solid var(--line-strong);text-align:left;padding:0;white-space:nowrap}
+.sorttbl thead button{font:inherit;font-weight:700;color:var(--ink);background:none;border:0;padding:10px 8px;cursor:pointer;width:100%;text-align:left}
+.sorttbl thead button::after{content:'↕';margin-left:4px;color:var(--muted);font-weight:400}
+.sorttbl thead th[aria-sort=descending] button::after{content:'↓';color:var(--ink)}
+.sorttbl thead th[aria-sort=ascending] button::after{content:'↑';color:var(--ink)}
+.sorttbl tbody th,.sorttbl tbody td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;font-weight:400;vertical-align:baseline}
+.sorttbl tbody td{white-space:nowrap}
 .idxlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
 .idxlist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
 .idxlist .meta{font-size:.8125rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -499,6 +507,9 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
   .item{grid-template-columns:1fr}
   .hsearch{max-width:none;order:3;flex-basis:100%}
   .idxlist{grid-template-columns:1fr}
+  .sorttbl{font-size:.8125rem}
+  .sorttbl thead th{white-space:normal}
+  .sorttbl thead button,.sorttbl tbody th,.sorttbl tbody td{padding:8px 4px}
   .daygroups{grid-template-columns:96px minmax(0,1fr);gap:0 16px}
   .daygroups .dhead .dnum{font-size:1.25rem}
   .vcol{left:16px;right:16px;width:auto;bottom:150px}
