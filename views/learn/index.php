@@ -11,12 +11,11 @@
    <p class="src">出處：在做什麼、誰會發言：立法院職權行使法、立法院議事規則</p></section>
   <section class="panel stack" style="gap:10px" id="learn-law"><h2>法案怎麼變成法律</h2>
    <p style="margin:0">送進立法院的案子叫<?= $t('議案') ?>；要訂立或修改法律的議案，就是法案。法案三讀通過、總統公布後，才成為法律。一部法律常同時有好幾件法案在修改它。</p>
-   <figure class="lflow" style="margin:0"><svg viewBox="0 0 680 300" width="100%" role="img" aria-labelledby="lflow-t lflow-d"><title id="lflow-t">法案怎麼變成法律</title><desc id="lflow-d">上排淡紫色是院會，有一讀、二讀、三讀；下排淺灰色是院會以外，有委員會審查和黨團協商。實線路線是最常見的路，虛線是逕付二讀跳過審查、重付審查退回委員會。</desc>
+   <figure class="lflow" style="margin:0"><svg viewBox="0 0 680 300" width="100%" role="img" aria-labelledby="lflow-t lflow-d"><title id="lflow-t">法案怎麼變成法律</title><desc id="lflow-d">上排淡紫色是院會，有一讀、二讀、三讀；下排淺灰色是院會以外，有委員會審查和黨團協商。實線路線是最常見的路，虛線是逕付二讀跳過審查。</desc>
 <rect x="20" y="24" width="640" height="104" rx="12" class="lf-lane1"/><text x="36" y="48" class="lf-lab">院會</text><text x="36" y="66" class="lf-s">讀會都在這裡</text>
 <rect x="20" y="148" width="640" height="104" rx="12" class="lf-lane2"/><text x="36" y="172" class="lf-lab">院會以外</text>
 <path d="M170 92 L170 186 Q170 200 184 200 L420 200 Q434 200 434 186 L434 92 L590 92" fill="none" class="lf-line"/>
 <path d="M182 80 Q300 40 422 80" fill="none" class="lf-skip"/><text x="302" y="50" text-anchor="middle" class="lf-s">逕付二讀：跳過審查</text>
-<path d="M422 104 Q330 150 240 188" fill="none" class="lf-back"/><text x="300" y="126" text-anchor="middle" class="lf-s">重付審查：退回</text>
 <circle cx="170" cy="92" r="10" class="lf-st1"/><text x="156" y="122" text-anchor="end" class="lf-b">一讀</text>
 <circle cx="434" cy="92" r="10" class="lf-st1"/><text x="448" y="122" text-anchor="start" class="lf-b">二讀</text>
 <circle cx="590" cy="92" r="10" class="lf-st1"/><text x="590" y="120" text-anchor="middle" class="lf-b">三讀</text>
@@ -24,10 +23,9 @@
 <circle cx="360" cy="200" r="10" class="lf-st2"/><text x="360" y="230" text-anchor="middle" class="lf-b">黨團協商</text><text x="360" y="246" text-anchor="middle" class="lf-s">有爭議才有</text>
 <line x1="140" y1="280" x2="170" y2="280" class="lf-line"/><text x="178" y="284" class="lf-s">最常見的路</text>
 <line x1="270" y1="280" x2="300" y2="280" class="lf-skip"/><text x="308" y="284" class="lf-s">跳過</text>
-<line x1="360" y1="280" x2="390" y2="280" class="lf-back"/><text x="398" y="284" class="lf-s">退回</text>
-<circle cx="470" cy="280" r="6" class="lf-st1"/><text x="482" y="284" class="lf-s">院會</text><circle cx="540" cy="280" r="6" class="lf-st2"/><text x="552" y="284" class="lf-s">院會以外</text>
+<circle cx="370" cy="280" r="6" class="lf-st1"/><text x="382" y="284" class="lf-s">院會</text><circle cx="440" cy="280" r="6" class="lf-st2"/><text x="452" y="284" class="lf-s">院會以外</text>
 </svg></figure>
-   <ul class="tips" style="margin:0"><li>一讀、二讀、三讀合稱<?= $t('讀會') ?>，都在院會進行；委員會審查、公聽會、黨團協商在院會以外，發生在讀會之間。</li><li><?= $t('逕付二讀') ?>：一讀後不經委員會審查，直接進入二讀。</li><li><?= $t('重付審查') ?>：二讀時，院會決定把法案送回委員會再審。</li><li>同一件法案也可能排進院會好幾次，才真的討論、表決。每部法律的法案實際走過哪些步驟，看法律頁的「修法進度」。</li></ul>
+   <ul class="tips" style="margin:0"><li>一讀、二讀、三讀合稱<?= $t('讀會') ?>，都在院會進行；委員會審查、公聽會、黨團協商在院會以外，發生在讀會之間。</li><li><?= $t('逕付二讀') ?>：一讀後不經委員會審查，直接進入二讀。</li><li>同一件法案也可能排進院會好幾次，才真的討論、表決。每部法律的法案實際走過哪些步驟，看法律頁的「修法進度」。</li></ul>
    <p class="src">出處：立法院職權行使法第 7–11 條、第 68–74-1 條</p></section>
   <section class="panel stack" style="gap:12px" id="learn-terms"><h2>會議紀錄裡常見的詞</h2>
    <p style="margin:0">會議頁上點這些詞，也會跳出同樣的說明。</p>

@@ -440,7 +440,6 @@ body.has-bar footer.site{padding-bottom:140px}
 .lflow .lf-s{font-size:12px;fill:var(--muted)}
 .lflow .lf-line{stroke:var(--brand);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .lflow .lf-skip{stroke:#8f86e8;stroke-width:2.5;stroke-dasharray:6 5}
-.lflow .lf-back{stroke:#c4532d;stroke-width:2.5;stroke-dasharray:6 5}
 .lflow .lf-st1{fill:var(--brand);stroke:#fff;stroke-width:3}
 .lflow .lf-st2{fill:#fff;stroke:var(--brand);stroke-width:4}
 .glgrp{display:flex;flex-direction:column;gap:6px}

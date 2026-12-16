@@ -34,7 +34,6 @@ class Glossary
             '議案' => ['d' => '送進立法院審議的案子，例如法案、預算案。一部法律常同時有好幾件議案在修改它。', 's' => '本站說明'],
             '法案' => ['d' => '要訂立或修改法律的議案，也叫法律草案。三讀通過、總統公布後，才成為法律。', 's' => '立法院職權行使法第 7 條（本站簡化）'],
             '讀會' => ['d' => '院會審法案的三個關卡：一讀、二讀、三讀，都在院會進行。', 's' => '立法院職權行使法第 7 條'],
-            '重付審查' => ['d' => '二讀時，院會決定把法案送回委員會重新審查。', 's' => '立法院職權行使法第 9 條'],
             '黨團' => ['d' => '同一個政黨的立委組成的團體，一起提案、表決、參加協商。', 's' => '本站說明'],
             '部會' => ['d' => '行政院底下的各部和委員會，例如內政部、國家發展委員會。立委會請部會首長來報告、回答問題。', 's' => '本站說明'],
             '質詢' => ['d' => '立委當面向行政院院長或部會首長提問，要他們說明政策和做法。', 's' => '立法院職權行使法第 16–28 條（本站簡化）'],
@@ -54,7 +53,7 @@ class Glossary
     {
         return [
             '逕付二讀' => 'learn-law', '交付協商' => 'learn-law', '大體討論' => 'learn-law', '廣泛討論' => 'learn-law', '逐條討論' => 'learn-law', '復議' => 'learn-meetings', '院會' => 'learn-meetings', '委員會' => 'learn-meetings', '聯席會議' => 'learn-meetings', '全院委員會' => 'learn-meetings', '公聽會' => 'learn-meetings', '黨團協商' => 'learn-meetings', '考察' => 'learn-meetings',
-            '國是論壇' => 'learn-meetings', '報告事項' => 'learn-law', '質詢事項' => 'learn-meetings', '討論事項' => 'learn-law', '議案' => 'learn-law', '總質詢' => 'learn-meetings', '一讀' => 'learn-law', '二讀' => 'learn-law', '三讀' => 'learn-law', '法案' => 'learn-law', '讀會' => 'learn-law', '重付審查' => 'learn-law', '黨團' => 'learn-meetings', '部會' => 'learn-meetings', '質詢' => 'learn-meetings', '人事同意權' => 'learn-meetings', '覆議案' => 'learn-meetings', '不信任案' => 'learn-meetings',
+            '國是論壇' => 'learn-meetings', '報告事項' => 'learn-law', '質詢事項' => 'learn-meetings', '討論事項' => 'learn-law', '議案' => 'learn-law', '總質詢' => 'learn-meetings', '一讀' => 'learn-law', '二讀' => 'learn-law', '三讀' => 'learn-law', '法案' => 'learn-law', '讀會' => 'learn-law', '黨團' => 'learn-meetings', '部會' => 'learn-meetings', '質詢' => 'learn-meetings', '人事同意權' => 'learn-meetings', '覆議案' => 'learn-meetings', '不信任案' => 'learn-meetings',
             '公報' => 'about-version', 'AI 轉錄稿' => 'about-version', '發言者待確認' => 'about-marks',
         ];
     }
@@ -65,7 +64,7 @@ class Glossary
         return [
             ['這是什麼會？', ['院會', '委員會', '聯席會議', '全院委員會', '公聽會', '黨團協商', '考察', '會期']],
             ['會議上在做什麼？', ['國是論壇', '總質詢', '質詢', '報告事項', '討論事項', '質詢事項', '黨團', '部會']],
-            ['法案走到哪了？', ['法案', '議案', '讀會', '一讀', '二讀', '三讀', '大體討論', '廣泛討論', '逐條討論', '逕付二讀', '交付協商', '重付審查', '復議', '人事同意權', '覆議案', '不信任案']],
+            ['法案走到哪了？', ['法案', '議案', '讀會', '一讀', '二讀', '三讀', '大體討論', '廣泛討論', '逐條討論', '逕付二讀', '交付協商', '復議', '人事同意權', '覆議案', '不信任案']],
             ['去哪裡看紀錄？', ['公報', 'IVOD']],
         ];
     }
