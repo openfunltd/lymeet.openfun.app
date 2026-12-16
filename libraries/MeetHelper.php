@@ -1013,6 +1013,20 @@ class MeetHelper
     }
 
     /**
+     * 公報連結先開本站的公報閱讀器（一頁一頁的靜態頁面，不用先下載整份 PDF），使用者要原始檔再從閱讀器下載。
+     * go.html 讀那冊的 index.json 把印刷頁碼換成 PDF 頁次；那冊還沒轉好時轉到 $official（立法院的 PDF）
+     */
+    public static function readerUrl($gazette_id, $page, $official = null)
+    {
+        if (!preg_match('#^\d{7,8}$#', (string)$gazette_id)) {
+            return $official;
+        }
+        return 'https://lydata.ronny-s3.click/gazette-reader/go.html?' . http_build_query(array_filter([
+            'g' => $gazette_id, 'p' => intval($page) ?: null, 'f' => $official,
+        ]));
+    }
+
+    /**
      * 每則發言屬於公報哪個章節（各章節有自己的 PDF）。發言索引的「公報起始頁」是整份 doc 檔的起始頁，沒有逐則頁碼，
      * 所以改對章節：同一份 doc 檔（agenda_lcidc_ids）裡的章節依序排，發言的「段落」含章節名稱關鍵字就前進到那個章節，
      * 段落空白或對不到就沿用前一則（只往後、不往回）。
@@ -1045,7 +1059,7 @@ class MeetHelper
                 $ps = intval($b->公報起始頁 ?? 0);
                 $pe = intval($b->公報結束頁 ?? 0);
                 $ret[$b->發言編號] = [
-                    'url' => sprintf('https://ppg.ly.gov.tw/ppg/PublicationBulletinDetail/download/communique1/final/pdf/%d/%02d/%s', $m[1], $m[2], $file) . ($pp ? '#page=' . intval($pp) : ''),
+                    'url' => self::readerUrl($b->公報編號 ?? null, $ps, sprintf('https://ppg.ly.gov.tw/ppg/PublicationBulletinDetail/download/communique1/final/pdf/%d/%02d/%s', $m[1], $m[2], $file) . ($pp ? '#page=' . intval($pp) : '')),
                     'vol' => self::gazetteVol((string)($b->公報編號 ?? '')),
                     'pages' => $ps ? ($ps . (($pe and $pe > $ps) ? '–' . $pe : '')) : '',
                     'name' => $names[$file] ?? '',
@@ -1076,7 +1090,7 @@ class MeetHelper
             $ps = intval($p['page_start']);
             $pe = intval($p['page_end']);
             $ret[$b->發言編號] = [
-                'url' => $p['url'],
+                'url' => self::readerUrl($p['gazette_id'], $ps, $p['url']),
                 'vol' => $p['gazette_id'] ? self::gazetteVol($p['gazette_id']) : '',
                 'pages' => $ps ? ($ps . (($pe and $pe !== $ps) ? '–' . $pe : '')) : '',
                 'name' => self::gazetteSectionName($p['content']),

@@ -72,12 +72,14 @@ foreach ($this->pdfs as $p) {
 }
 $pages = $g['pages'] ?? null;
 $gzVol = $pages && $pages['gazette_id'] ? MeetHelper::gazetteVol($pages['gazette_id']) : (array_key_first($vols) ?: '');
-$pdf = $this->pdfs[0]['url'] ?? null;
+$pdfP = $this->pdfs[0] ?? null;
 foreach ($this->pdfs as $p) {
     if ($g and $p['agenda_id'] === $g['doc_id']) {
-        $pdf = $p['url'];
+        $pdfP = $p;
     }
 }
+// 公報連結先開本站的公報閱讀器，要原始 PDF 再從閱讀器下載
+$pdf = $pdfP ? MeetHelper::readerUrl($pdfP['gazette_id'], $pdfP['page_start'], $pdfP['url']) : null;
 $pageText = ($pages and $pages['from']) ? ($pages['from'] . '–' . ($pages['to'] ?: $pages['from'])) : '';
 // 整場一頁（同一場會議的所有公報文件接在一起顯示）
 $wholeMeet = ($isGZ && !empty($g['single']));
@@ -183,11 +185,11 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
       // 每個章節一個 PDF：列出卷期冊、頁碼、章節名稱；會議名稱、日期只有各章節不同時才列
       $multiName = count(array_unique(array_column($this->pdfs, 'meet_name'))) > 1;
       $multiDate = count(array_unique(array_column($this->pdfs, 'date'))) > 1;
-    ?><details class="gzpdfs"><summary>公報 PDF（<?= count($this->pdfs) ?> 份）</summary><ol>
+    ?><details class="gzpdfs"><summary>公報（<?= count($this->pdfs) ?> 份）</summary><ol>
       <?php foreach ($this->pdfs as $p) { $pg = $p['page_start'] ? ('第 ' . $p['page_start'] . ($p['page_end'] && $p['page_end'] != $p['page_start'] ? '–' . $p['page_end'] : '') . ' 頁') : ''; ?>
-      <li><a href="<?= $e($p['url']) ?>" target="_blank" rel="noopener"><?php $gn = MeetHelper::gazetteSectionName($p['content']) ?: '公報'; ?><span class="gn" title="<?= $e($gn) ?>"><?= $e(mb_strlen($gn) > 50 ? mb_substr($gn, 0, 50) . '…' : $gn) ?></span><span class="gm muted"><?= implode(' · ', array_filter([$multiName ? $e($p['meet_name']) : '', ($multiDate and $p['date']) ? SiteHelper::fmtFull(substr($p['date'], 0, 10)) : '', $p['gazette_id'] ? $e(MeetHelper::gazetteVol($p['gazette_id'])) : '', $e($pg)])) ?> ↗</span></a></li>
+      <li><a href="<?= $e(MeetHelper::readerUrl($p['gazette_id'], $p['page_start'], $p['url'])) ?>" target="_blank" rel="noopener"><?php $gn = MeetHelper::gazetteSectionName($p['content']) ?: '公報'; ?><span class="gn" title="<?= $e($gn) ?>"><?= $e(mb_strlen($gn) > 50 ? mb_substr($gn, 0, 50) . '…' : $gn) ?></span><span class="gm muted"><?= implode(' · ', array_filter([$multiName ? $e($p['meet_name']) : '', ($multiDate and $p['date']) ? SiteHelper::fmtFull(substr($p['date'], 0, 10)) : '', $p['gazette_id'] ? $e(MeetHelper::gazetteVol($p['gazette_id'])) : '', $e($pg)])) ?> ↗</span></a></li>
       <?php } ?>
-    </ol></details><?php } elseif ($isGZ and $pdf) { ?><a href="<?= $e($pdf) ?>" target="_blank" rel="noopener">公報 PDF ↗</a><?php } ?><?php if ($offIvod) { ?><a href="<?= $e($offIvod) ?>" target="_blank" rel="noopener">IVOD ↗</a><?php } ?></div>
+    </ol></details><?php } elseif ($isGZ and $pdf) { ?><a href="<?= $e($pdf) ?>" target="_blank" rel="noopener">公報 ↗</a><?php } ?><?php if ($offIvod) { ?><a href="<?= $e($offIvod) ?>" target="_blank" rel="noopener">IVOD ↗</a><?php } ?></div>
     <?php if ($lyzer or $lawtrace) { ?><div class="srcgrp ext"><span class="muted small">民間參考連結：</span><?php if ($lyzer) { ?><a href="<?= $e($lyzer) ?>" target="_blank" rel="noopener">AI 摘要（LYZER）↗</a><?php } ?><?php foreach ($lawtrace as $lt) { ?><a href="<?= $e($lt['url']) ?>" target="_blank" rel="noopener" title="在 LawTrace 比較這場審查的<?= $e($lt['name']) ?>各版本條文"><?= count($lawtrace) > 1 ? $e($lt['name']) . '條文比較' : '條文比較' ?>（LawTrace）↗</a><?php } ?></div><?php } ?>
   </div><?php } ?>
   <?php if ($isAI and $noGz) { ?><div class="simbanner"><b>這類會議多半沒有公報</b>　非委員會主辦的公聽會幾乎都不刊登公報，這場會一直是 AI 轉錄稿，不能引用，只能分享連結。</div><?php } ?>
@@ -478,7 +480,7 @@ if ($units) {
           <?php } elseif ($agCards) { ?><div class="tx"><?= SiteHelper::textWithCards($text, $agCards) ?><?= $imgs ?></div>
           <?php } elseif ($cons = SiteHelper::consensusSplit($text, $parties)) { ?><div class="tx"><?= nl2br($e($cons[0])) ?><?= $cons[1] ?><?= $cons[2] !== '' ? nl2br($e($cons[2])) : '' ?><?= $read ? '' : $imgs ?></div>
           <?php } else { ?><div class="tx"><?= nl2br($e($text)) ?><?= $read ? '' : $imgs ?></div><?php } ?>
-          <div class="acts"><?php if (!$isRec and !$aiv) { ?><button type="button" class="act primary" data-quote="<?= $e($b->發言編號) ?>">引用這段</button><?php } elseif (!$isRec) { ?><button type="button" class="act" data-quote="<?= $e($b->發言編號) ?>">分享這段</button><?php } ?><?php $src = $srcs[$b->發言編號] ?? null; if ($src) { ?><a class="act src" href="<?= $e($src['url']) ?>" target="_blank" rel="noopener" title="<?= $e('出自公報 ' . $src['vol'] . ($src['pages'] ? ' 第 ' . $src['pages'] . ' 頁' : '') . ($src['name'] ? '「' . $src['name'] . '」' : '') . '（開啟 PDF）') ?>"><?= empty($src['exact']) ? '公報 ' . $e(preg_replace('#^.*期#u', '', $src['vol'])) : '公報' ?><?= $src['pages'] ? ' 第 ' . $e($src['pages']) . ' 頁' : '' ?> ↗</a><?php } ?></div>
+          <div class="acts"><?php if (!$isRec and !$aiv) { ?><button type="button" class="act primary" data-quote="<?= $e($b->發言編號) ?>">引用這段</button><?php } elseif (!$isRec) { ?><button type="button" class="act" data-quote="<?= $e($b->發言編號) ?>">分享這段</button><?php } ?><?php $src = $srcs[$b->發言編號] ?? null; if ($src) { ?><a class="act src" href="<?= $e($src['url']) ?>" target="_blank" rel="noopener" title="<?= $e('出自公報 ' . $src['vol'] . ($src['pages'] ? ' 第 ' . $src['pages'] . ' 頁' : '') . ($src['name'] ? '「' . $src['name'] . '」' : '') . '（在公報閱讀器開啟，可下載原始 PDF）') ?>"><?= empty($src['exact']) ? '公報 ' . $e(preg_replace('#^.*期#u', '', $src['vol'])) : '公報' ?><?= $src['pages'] ? ' 第 ' . $e($src['pages']) . ' 頁' : '' ?> ↗</a><?php } ?></div>
         </div>
         <?php if ($read) { $readOpen = true; $prev_speaker = null; ?>
         <details class="readout"><summary><span class="rk">宣讀內容</span><span class="rt"><?= $e($read['title']) ?></span><span class="muted small">（<?= intval($read['chars']) ?> 字，展開）</span></summary><div class="readbody">
