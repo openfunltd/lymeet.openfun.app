@@ -508,10 +508,16 @@ if ($units) {
 </div>
 <?php } ?>
 </div>
+<?php
+// 發言提到的法條（static/js/articles.js）：這場會議議案涉及的法律和簡稱；沒有議案就不提供
+try { $artLaws = array_map(fn($l) => $l['aliases'], ArticleHelper::meetLaws($m)); } catch (Exception $ex) { $artLaws = []; }
+?>
 <script>window.LYMEET_MEET = <?= json_encode([
+    'laws' => $artLaws ?: null,
     'id' => $m->id, 'title' => $m->title, 'date' => $m->date, 'dates' => $m->dates, 'day' => $day, 'docDay' => $this->doc_day ?: null,
     'version' => ($isAI or $aiv) ? 'ai' : ($isGZ ? 'gazette' : null),
     'gazette' => $isGZ ? ['vol' => $gzVol, 'pages' => $pageText, 'doc' => $g['doc_id']] : null,
     'videos' => $videos, 'clips' => $clipData, 'ivodLive' => $ivodLive,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;</script>
+<?php if ($artLaws) { ?><script src="/static/js/articles.js?v=<?= filemtime(MINI_ENGINE_ROOT . '/static/js/articles.js') ?>" defer></script><?php } ?>
 <?= $this->partial('common/footer') ?>

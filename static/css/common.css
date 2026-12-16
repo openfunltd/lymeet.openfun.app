@@ -659,3 +659,16 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
 @media (max-width:600px){.lightbox img{max-width:100vw}.lightbox .lbprev,.lightbox .lbnext{position:absolute;bottom:10px}.lightbox .lbprev{left:10px}.lightbox .lbnext{right:10px}}
 .banner.srcs{justify-content:space-between}
 .srcgrp{display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap}
+/* 發言提到的法條（static/js/articles.js） */
+.art{border:0;border-bottom:1px dotted currentColor;cursor:help;background:none;padding:0;font:inherit;color:inherit}
+.art:hover,.art:focus-visible{background:var(--warn-bg)}
+.art-pop{max-width:min(480px,calc(100vw - 32px));max-height:70vh;overflow:auto;white-space:normal}
+.art-pop .art-sec{margin:10px 0 4px;font-size:.78rem;font-weight:600;color:var(--muted)}
+.art-pop .art-cur,.art-pop .art-txt{white-space:pre-wrap;line-height:1.7}
+.art-pop .art-p{padding:6px 0;border-top:1px solid var(--line)}
+.art-pop .art-by{font-size:.82rem;font-weight:600}
+.art-pop ins{text-decoration:none;background:#fde68a;color:inherit}
+.art-pop del{color:var(--faint)}
+.art-pop .art-more{display:block;margin-top:4px;font-size:.82rem}
+.art-pop .art-tag{margin-left:6px;padding:0 5px;border-radius:3px;background:var(--warn-bg);color:var(--warn);font-size:.72rem;font-weight:500}
+.art-pop .art-same{font-size:.8rem}

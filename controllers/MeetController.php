@@ -265,6 +265,32 @@ class MeetController extends MiniEngine_Controller
         return $this->noview();
     }
 
+    /**
+     * 發言提到的法條：?date=會議日期&k=法律編號:條號鍵,…（前端 static/js/articles.js 從發言找出來的）
+     * 回 JSON：會議當天的現行條文、這場會議議案裡各提案的修正版本（ArticleHelper::lookup）
+     */
+    public function articlesAction($id)
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $m = MeetHelper::getMeet($id);
+        } catch (Exception $e) {
+            http_response_code(404);
+            echo '{}';
+            return $this->noview();
+        }
+        $date = preg_match('#^\d{4}-\d{2}-\d{2}$#', $_GET['date'] ?? '') ? $_GET['date'] : ($m->date ?? date('Y-m-d'));
+        $wanted = [];
+        foreach (array_slice(explode(',', (string)($_GET['k'] ?? '')), 0, 200) as $k) {
+            if (preg_match('#^(\d{5}):(\d{1,4}(?:-\d{1,3})?)$#', $k, $mm)) {
+                $wanted[$mm[1]][] = $mm[2];
+            }
+        }
+        header('Cache-Control: public, max-age=3600');
+        echo json_encode(['date' => $date, 'laws' => $wanted ? ArticleHelper::lookup($m, $date, $wanted) : []], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        return $this->noview();
+    }
+
     /** 這份文件的公報頁碼範圍（取自發言的公報起始頁／結束頁） */
     public static function docPages(array $blocks)
     {
