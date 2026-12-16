@@ -110,14 +110,14 @@ class SiteHelper
      * 發言者頭像。$unsure：AI 逐字稿的發言者是機器比對的，頭像半透明、右下角加「?」；
      * $score 是聲紋相似度（-1～1），有的話顯示成百分比
      */
-    public static function avatar($photo, $unsure = false, $score = null)
+    public static function avatar($photo, $unsure = false, $score = null, $note = null)
     {
         if (!$photo) {
             return '';
         }
         $photo = preg_replace('#^http://#', 'https://', $photo);
         $pct = is_null($score) ? null : max(0, min(100, round($score * 100)));
-        $title = $unsure ? (is_null($pct) ? 'AI 依影片片段推定的發言者，可能有誤' : "AI 依聲紋比對的發言者（相似度 {$pct}%），可能有誤") : '';
+        $title = $unsure ? (is_null($pct) ? ($note ?? 'AI 依影片片段推定的發言者，可能有誤') : "AI 依聲紋比對的發言者（相似度 {$pct}%），可能有誤") : '';
         return '<span class="avatar' . ($unsure ? ' unsure' : '') . '"' . ($title ? ' title="' . htmlspecialchars($title) . '"' : '') . '>'
             . '<img src="' . htmlspecialchars($photo) . '" alt="" width="40" height="40" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">'
             . ($unsure ? '<span class="badge">?' . (is_null($pct) ? '' : '<small>' . $pct . '%</small>') . '</span>' : '')
@@ -128,7 +128,7 @@ class SiteHelper
      * 還沒有照片的官員：用機關名稱第一個字當示意頭像（灰底圓圈，一看就不是照片），滑過顯示機關。
      * 「行政院主計總處」去掉行政院取「主」；沒有機關的用「官」。
      */
-    public static function orgAvatar($org, $unsure = false, $score = null)
+    public static function orgAvatar($org, $unsure = false, $score = null, $note = null)
     {
         $org = trim((string)$org);
         $short = preg_replace('#^(行政院|中央)(?=.{2,})#u', '', $org);
@@ -137,7 +137,7 @@ class SiteHelper
         // AI 逐字稿：跟委員頭像一樣標聲紋相似度
         $pct = is_null($score) ? null : max(0, min(100, round($score * 100)));
         if ($unsure) {
-            $tip .= is_null($pct) ? '；AI 依影片片段推定的發言者，可能有誤' : "；AI 依聲紋比對的發言者（相似度 {$pct}%），可能有誤";
+            $tip .= is_null($pct) ? '；' . ($note ?? 'AI 依影片片段推定的發言者，可能有誤') : "；AI 依聲紋比對的發言者（相似度 {$pct}%），可能有誤";
         }
         return '<span class="avatar orgph' . ($unsure ? ' unsure' : '') . '" title="' . htmlspecialchars($tip) . '"><span aria-hidden="true">' . htmlspecialchars($ch) . '</span>'
             . ($unsure ? '<span class="badge">?' . (is_null($pct) ? '' : '<small>' . $pct . '%</small>') . '</span>' : '')
