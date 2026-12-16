@@ -1,5 +1,5 @@
 <?php
-$site = '立法院會議逐字稿';
+$site = 'LyMeet 立法院會議逐字稿';
 $title = ($this->title ?? false) ? "{$this->title}｜{$site}" : $site;
 $nav = $this->nav ?? '';
 $ticker = MeetHelper::ticker();
@@ -31,7 +31,7 @@ if (isset($this->today_meets)) {
 <body class="<?= $this->escape($this->body_class ?? '') ?>">
 <script>try { document.body.dataset.era = localStorage.getItem('lymeet-era') || 'roc'; } catch (e) {}</script>
 <header class="site gutter"><div class="wrap">
-  <a class="brand" href="/" aria-label="回首頁"><img src="/static/img/logo-mark-dark.svg" width="34" height="27" alt=""><span class="zh">立法院會議逐字稿</span></a>
+  <a class="brand" href="/" aria-label="回首頁"><img src="/static/img/logo-mark-dark.svg" width="34" height="27" alt=""><span class="en">LyMeet</span><span class="zh">立法院會議逐字稿</span></a>
   <div class="mbtns">
     <button type="button" class="mbtn" data-act="msearch" aria-label="搜尋"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <button type="button" class="mbtn" data-act="mnav" aria-label="選單"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>

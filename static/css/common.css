@@ -46,6 +46,9 @@ header.site{position:sticky;top:0;z-index:9;background:var(--night);color:#fff}
 header.site .wrap{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap;padding-block:10px}
 .brand{display:flex;gap:10px;align-items:center;color:#fff;font-weight:900;font-size:18px;line-height:1}
 .brand:hover{text-decoration:none}
+/* 專案名稱 LyMeet＋中文說明（2026-12-16 對外統一叫 LyMeet） */
+.brand .en{font-weight:900;letter-spacing:.01em}
+.brand .zh{font-weight:500;opacity:.85}
 nav.main{display:flex;gap:16px;font-size:16px}
 nav.main a{color:#fff;padding:4px 0}
 nav.main a[aria-current="true"]{box-shadow:inset 0 -4px var(--focus)}
@@ -521,7 +524,8 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
 /* ===== 手機版（600px 以下；資訊架構第 6 節，驗收 M1–M13、P1–P8） ===== */
 @media (max-width:600px){
   header.site .wrap{flex-wrap:wrap;gap:0 8px;padding-block:6px;min-height:56px;align-items:center}
-  .brand .zh{font-size:16px}
+  .brand .zh{font-size:14px}
+  .brand{gap:8px}
   .mbtns{display:flex;margin-left:auto;gap:4px}
   .mbtn{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:#fff;cursor:pointer;border-radius:8px}
   header.site nav.main,header.site .hsearch{display:none}
