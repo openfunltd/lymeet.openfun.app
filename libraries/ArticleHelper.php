@@ -147,6 +147,35 @@ class ArticleHelper
     }
 
     /**
+     * 每部法律這場議案改到的條號、會議當天有的條號：前端判斷沒寫法律名稱的「第X條」是哪部法律用
+     * 回傳 [法律編號 => ['touched' => [條號鍵...], 'exists' => [條號鍵...]]]
+     */
+    public static function keysByLaw($meet, $date)
+    {
+        $out = [];
+        foreach (self::meetLaws($meet) as $lid => $l) {
+            [$vid] = self::versionAt($lid, $date);
+            $touched = [];
+            foreach ($l['bills'] as $bno) {
+                $bill = self::bill($bno);
+                foreach ($bill->對照表 ?? [] as $table) {
+                    foreach ($table->rows ?? [] as $row) {
+                        if ($k = self::rowKey($row)) $touched[$k] = true;
+                        // 審查報告的列不一定寫修正文字（保留、不予修正），條號看提案對應
+                        foreach (is_array($row->提案對應 ?? null) ? $row->提案對應 : [] as $map) {
+                            foreach ((array)($map->條號 ?? []) as $no) {
+                                if ($k = self::key($no)) $touched[$k] = true;
+                            }
+                        }
+                    }
+                }
+            }
+            $out[$lid] = ['touched' => array_map('strval', array_keys($touched)), 'exists' => $vid ? array_map('strval', array_keys(self::contents($vid))) : []];   // 數字條號 PHP 會變成整數鍵，前端要字串
+        }
+        return $out;
+    }
+
+    /**
      * 這場會議要的條文資料。$keys：[[法律編號, 條號鍵], ...]（前端從發言找出來的）
      * 回傳 [法律編號 => ['name', 'version', 'version_date', 'articles' => [條號鍵 => [no, current, since, proposals[], reviews[]]]]]
      */

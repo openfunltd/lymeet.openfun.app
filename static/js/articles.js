@@ -1,6 +1,7 @@
 /* 發言提到的法條：把「第二百八十六條」「刑法第271條」標起來，滑過或點開顯示會議當天的現行條文，
  * 以及這場會議議案裡各提案怎麼改（跟現行條文比，新增的字標底色、刪掉的字劃線）。
- * 法律：條號前面寫了法律名稱就照寫的；沒寫的用同一段發言前面提過的法律，或這場議案只涉及的那一部；其他不標（避免標錯）。
+ * 法律：條號前面寫了法律名稱就照寫的；沒寫的用同一段發言前面提過的法律、這場議案只涉及的那一部，
+ *   或只有一部法律的議案改到（或只有一部法律有）這一條；都判斷不了就不標（避免標錯）。
  * 版本排序照 LawTrace：現行條文 → 這段發言者自己的提案 → 審查會 → 院版（行政院、司法院…）→ 提案日期。
  * 資料：/meet/{id}/articles（lymeet 後端整理 LYAPI 的法律版本、條文對照表並快取）。 */
 (function () {
@@ -33,8 +34,15 @@
   alias.sort(function (a, b) { return b[0].length - a[0].length; });
   var N = '[零〇一二兩三四五六七八九十百千0-9０-９]+';
   var RE = new RegExp('(《?[\\u4e00-\\u9fff]{0,24}?(?:法|條例|通則|辦法|規則|細則|準則)》?\\s*)?第\\s*(' + N + ')\\s*條(?:\\s*之\\s*(' + N + '))?', 'g');
-  function lawOf(prefix, ctx) {
-    var bare = lawIds.length === 1 ? lawIds[0] : ctx;
+  // 好幾部法律時，沒寫名稱的條號：只有一部法律的議案改到這一條就算那部；都沒改到，只有一部法律有這一條也算
+  var KEYS = null;
+  function only(k, field) {
+    if (!KEYS) return null;
+    var hit = lawIds.filter(function (id) { return KEYS[id] && KEYS[id][field].indexOf(k) >= 0; });
+    return hit.length === 1 ? hit[0] : null;
+  }
+  function lawOf(prefix, ctx, k) {
+    var bare = lawIds.length === 1 ? lawIds[0] : (ctx || only(k, 'touched') || only(k, 'exists'));
     if (!prefix) return bare;
     var p = prefix.replace(/[《》\s]/g, '');
     for (var i = 0; i < alias.length; i++) if (p.slice(-alias[i][0].length) === alias[i][0]) return alias[i][1];
@@ -57,10 +65,11 @@
       RE.lastIndex = 0;
       while ((m = RE.exec(t))) {
         var a = num(m[2]), b = m[3] ? num(m[3]) : null;
-        var law = lawOf(m[1], ctx);
-        if (!a || !law) continue;
-        ctx = law;
+        if (!a) continue;
         var k = a + (b ? '-' + b : '');
+        var law = lawOf(m[1], ctx, k);
+        if (!law) continue;
+        ctx = law;
         // 法律名稱留在原文，只標「第…條」
         var start = m.index + (m[1] ? m[1].length : 0);
         frag = frag || document.createDocumentFragment();
@@ -219,8 +228,13 @@
 
   /* ---------- 掃描：現有的發言，加上之後展開才載入的內文 ---------- */
   var scanAll = function (root) { Array.prototype.forEach.call((root || document).querySelectorAll('.speech .tx'), scan); };
-  scanAll();
-  load();
+  var start = function () { scanAll(); load(); };
+  if (lawIds.length > 1) {
+    fetch('/meet/' + encodeURIComponent(MEET.id) + '/articles?keys=1&date=' + encodeURIComponent(date))
+      .then(function (r) { return r.json(); }).then(function (j) { KEYS = j.keys || null; }).catch(function () {}).then(start);
+  } else {
+    start();
+  }
   var t = null;
   new MutationObserver(function (ms) {
     if (ms.some(function (m) { return Array.prototype.some.call(m.addedNodes, function (n) { return n.nodeType === 1 && !n.classList.contains('art') && !n.classList.contains('pop') && (n.closest('.speech') || n.querySelector && n.querySelector('.speech')); }); })) {

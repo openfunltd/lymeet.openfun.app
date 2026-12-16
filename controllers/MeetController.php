@@ -287,6 +287,10 @@ class MeetController extends MiniEngine_Controller
             }
         }
         header('Cache-Control: public, max-age=3600');
+        if (!empty($_GET['keys'])) {
+            echo json_encode(['date' => $date, 'keys' => ArticleHelper::keysByLaw($m, $date)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            return $this->noview();
+        }
         echo json_encode(['date' => $date, 'laws' => $wanted ? ArticleHelper::lookup($m, $date, $wanted) : []], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         return $this->noview();
     }
