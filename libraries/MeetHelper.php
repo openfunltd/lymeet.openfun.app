@@ -1040,11 +1040,12 @@ class MeetHelper
             // 匯入時已對到逐則頁次（PDF檔名＋PDF起始頁，印刷頁碼在公報起始頁／結束頁）；LYAPI 還沒加中文欄位名前是 pdf_file／pdf_page
             $file = $b->PDF檔名 ?? ($b->pdf_file ?? null);
             $pp = $b->PDF起始頁 ?? ($b->pdf_page ?? null);
-            if ($file and preg_match('#^LCIDC01_(\d{3})(\d{2})\d{2}_\d+\.pdf$#', $file, $m)) {
+            // 章節 PDF LCIDC01_{卷3碼}{期2～3碼}{冊2碼}_{序號}.pdf；較舊的公報沒有章節 PDF，是整冊 LCIDC01_{公報編號}.pdf
+            if ($file and preg_match('#^LCIDC01_(\d{3})(\d{2,3})\d{2}(_\d+)?\.pdf$#', $file, $m)) {
                 $ps = intval($b->公報起始頁 ?? 0);
                 $pe = intval($b->公報結束頁 ?? 0);
                 $ret[$b->發言編號] = [
-                    'url' => sprintf('https://ppg.ly.gov.tw/ppg/PublicationBulletinDetail/download/communique1/final/pdf/%d/%d/%s', $m[1], $m[2], $file) . ($pp ? '#page=' . intval($pp) : ''),
+                    'url' => sprintf('https://ppg.ly.gov.tw/ppg/PublicationBulletinDetail/download/communique1/final/pdf/%d/%02d/%s', $m[1], $m[2], $file) . ($pp ? '#page=' . intval($pp) : ''),
                     'vol' => self::gazetteVol((string)($b->公報編號 ?? '')),
                     'pages' => $ps ? ($ps . (($pe and $pe > $ps) ? '–' . $pe : '')) : '',
                     'name' => $names[$file] ?? '',
