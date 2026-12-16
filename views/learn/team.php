@@ -1,6 +1,6 @@
 <?= $this->partial('common/header') ?>
 <div class="stack docpage" style="max-width:760px">
-  <div class="stack" style="gap:8px"><span class="muted small" style="letter-spacing:.08em">立法院會議逐字稿</span><h1>關於我們</h1></div>
+  <div class="stack" style="gap:8px"><span class="muted small" style="letter-spacing:.08em">LyMeet 立法院會議逐字稿</span><h1>關於我們</h1></div>
   <section class="panel stack" style="gap:10px"><h2>專案緣起</h2>
    <p>立法院會期中每週約二十場會議，公報通常一個月後才出版。本站用 AI 轉錄並對照影片，縮短等待。正式紀錄以公報為準。</p></section>
   <section class="panel stack" style="gap:10px"><h2>這個網站能做什麼</h2><div class="tfeats"><div class="tfeat"><b>查證一句話</b><p>搜尋關鍵字或立委名字，找到那句話的前後文，播放原音確認。</p></div><div class="tfeat"><b>追蹤一部法律</b><p>同一部法律在每場會議的討論集中在一頁，看得到修法走到哪一步。</p></div><div class="tfeat"><b>會議當天掌握重點</b><p>整場轉錄完成就能讀逐字稿，不用等公報。</p></div><div class="tfeat"><b>看某位立委說過什麼</b><p>立委頁列出他在每場會議的發言，點了直接跳到那一段。</p></div><div class="tfeat"><b>分享時附上出處</b><p>複製引文會帶上發言者、會議、公報頁碼和影片時間，收到的人可以自己回去核對。</p></div></div></section>
