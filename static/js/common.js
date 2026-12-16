@@ -425,6 +425,14 @@
   if (location.hash) {
     var hid = decodeURIComponent(location.hash.slice(1));
     var target = document.getElementById(hid);
+    /* AI 版本的 #ai-{影片}-{秒數}：重新切分後那一秒可能不再是段首，改找同一支影片裡、不晚於那一秒的最後一段 */
+    var am = !target && /^ai-(\d+)-(\d+)/.exec(hid);
+    if (am) {
+      Array.prototype.forEach.call(document.querySelectorAll('.speech[id^="ai-' + am[1] + '-"]'), function (el) {
+        var sec = +((/^ai-\d+-(\d+)/.exec(el.id) || [])[1]);
+        if (sec <= +am[2]) target = el;
+      });
+    }
     /* 多天會議一次只顯示一天：#發言編號 是別天的文件就換到那天 */
     var hday = (!target && MEET && MEET.docDay) ? MEET.docDay[hid.replace(/-\d{4}$/, '')] : null;
     if (hday && hday !== MEET.day) {

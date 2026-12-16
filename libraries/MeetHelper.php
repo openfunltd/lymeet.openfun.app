@@ -668,7 +668,9 @@ class MeetHelper
 
     /**
      * 一個 AI 逐字稿版本 → 跟公報發言同形狀的 blocks 與段落，讓會議頁用公報版的同一套畫法（段落目錄、議程時間軸）。
-     * 發言編號＝{文件編號}-{順序 4 位}，跟段落的 文件編號＋發言起 對得上。$day 有給就只留那天。
+     * 發言編號（頁面錨點、分享連結）＝ai-{IVOD_ID}-{影片秒數}，跟 AI 轉錄版（view=ai）同一套：
+     * 切分或 LLM 整理改了、段落序號跟著變，用影片時間定位的連結還是指到同一句（2026-12-16 起，舊的 #{文件編號}-{順序} 失效）。
+     * 同一秒有兩則時加 -2、-3。段落（段落目錄）的起點另記 錨點／錨點們（發言起～發言迄對應的新編號）。$day 有給就只留那天。
      */
     public static function aiVersion($meet_id, $version, $day = null)
     {
@@ -679,6 +681,8 @@ class MeetHelper
         }
         $blocks = [];
         $docs = [];
+        $map = [];     // {文件編號}-{順序} → ai-{IVOD_ID}-{秒數}
+        $used = [];
         foreach ((array)($d->逐字稿 ?? []) as $p) {
             if ($day and ($p->日期 ?? '') !== $day) {
                 continue;
@@ -697,8 +701,14 @@ class MeetHelper
             }
             $lc = $p->文件編號;
             $docs[$lc] = ($docs[$lc] ?? 0) + 1;
+            $key = 'ai-' . intval($p->IVOD_ID ?? 0) . '-' . intval($p->開始秒數 ?? 0);
+            $used[$key] = ($used[$key] ?? 0) + 1;
+            if ($used[$key] > 1) {
+                $key .= '-' . $used[$key];
+            }
+            $map[sprintf('%s-%04d', $lc, intval($p->順序))] = $key;
             $blocks[] = (object)[
-                '發言編號' => sprintf('%s-%04d', $lc, intval($p->順序)),
+                '發言編號' => $key,
                 '文件編號' => $lc,
                 '日期' => $p->日期 ?? null,
                 '順序' => intval($p->順序),
@@ -712,12 +722,29 @@ class MeetHelper
             ];
         }
         $sections = array_values(array_filter((array)($d->段落 ?? []), fn($s) => !$day or ($s->日期 ?? '') === $day));
+        foreach ($sections as $i => $s) {
+            $s = clone $s;
+            if (isset($s->發言起) and !empty($s->文件編號)) {
+                $s->錨點 = $map[sprintf('%s-%04d', $s->文件編號, intval($s->發言起))] ?? null;
+                $s->錨點們 = [];
+                $end = isset($s->發言迄) ? intval($s->發言迄) : intval($s->發言起) + 50;
+                for ($q = intval($s->發言起); $q <= $end; $q ++) {
+                    if (isset($map[$k = sprintf('%s-%04d', $s->文件編號, $q)])) {
+                        $s->錨點們[] = $map[$k];
+                    }
+                }
+            }
+            $sections[$i] = $s;
+        }
         return ['meta' => $d, 'blocks' => $blocks, 'docs' => $docs, 'sections' => $sections];
     }
 
     /** 段的錨點：段起始那則發言的發言編號（{文件編號}-{順序 4 位}），對不到發言的段回 null */
     public static function sectionAnchor($s)
     {
+        if (property_exists($s, '錨點')) {
+            return $s->錨點;    // AI 版本：ai-{IVOD_ID}-{秒數}（aiVersion）
+        }
         if (!isset($s->發言起) or empty($s->文件編號)) {
             return null;
         }
@@ -767,8 +794,8 @@ class MeetHelper
             if (!$t and $here and isset($s->發言起)) {
                 // 段起頭那則沒有影片時間（紀錄文字、宣讀）時，往後找這段裡第一則有時間的發言
                 $end = isset($s->發言迄) ? intval($s->發言迄) : intval($s->發言起) + 50;
-                for ($seq = intval($s->發言起); $seq <= $end; $seq ++) {
-                    $k = sprintf('%s-%04d', $s->文件編號, $seq);
+                $keys = isset($s->錨點們) ? $s->錨點們 : array_map(fn($q) => sprintf('%s-%04d', $s->文件編號, $q), range(intval($s->發言起), $end));
+                foreach ($keys as $k) {
                     if (isset($times[$k])) {
                         $t = $times[$k];
                         break;
