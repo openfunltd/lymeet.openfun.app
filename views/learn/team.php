@@ -8,8 +8,8 @@
   <section class="panel stack" style="gap:10px"><h2>資料與授權</h2>
    <ul class="tips"><li>資料來源：立法院議事暨公報資訊網、立法院議事轉播系統（IVOD）、立法院開放資料。</li>
     <li>AI 轉錄稿由電腦根據會議影片產生，公報出版後會自動換成正式紀錄。詳見<a class="linkish" href="/about">關於資料</a>。</li>
-    <li>政黨標誌：取自維基共享資源與英文維基百科，各黨授權不同（公有領域、CC BY-SA 4.0、合理使用）。中國國民黨、台灣民眾黨、親民黨、時代力量：公有領域；民國黨：CC BY-SA 4.0（維基共享資源 File:Flag_of_Minkuotang.svg）；民主進步黨、台灣團結聯盟、無黨團結聯盟：英文維基百科以合理使用收錄，本站為非商業、指示性使用。這些標誌可能受商標保護，本站只用來標示立委黨籍，不修改圖形、不暗示政黨背書。</li>
-    <li>網站授權：採用 BSD License（BSD-3-Clause），歡迎所有人使用與改作。</li></ul></section>
+    <li>政黨標誌：取自<a class="linkish" href="https://data.openfun.tw/datasets/tw.gov.moi~ref~party">歐噴資料庫「政黨資訊網政黨資料」</a>（CC-BY 歐噴資料庫, 內政部），原圖為各政黨在內政部政黨資訊網備案的黨徽，著作權及商標權屬各政黨。本站只用來標示立委黨籍，不修改圖形、不暗示政黨背書；黨徽不在本站的 BSD 授權範圍內。</li>
+    <li>網站授權：程式採用 BSD License（BSD-3-Clause），歡迎所有人使用與改作（政黨標誌除外）。</li></ul></section>
   <section class="panel stack" style="gap:10px"><h2>發現問題或有建議</h2><div class="banner"><span>歡迎透過<a href="https://docs.google.com/forms/d/e/1FAIpQLSfZe6mTPKHyWXhrjt81LR7D68e6TLX1_EhviNFhD7Ds95PZkA/viewform" target="_blank" rel="noopener">表單</a>回報問題、惠賜建議。</span></div></section>
 </div>
 <?= $this->partial('common/footer') ?>

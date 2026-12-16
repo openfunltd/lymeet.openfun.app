@@ -14,7 +14,10 @@ class SiteHelper
     const WD = ['日', '一', '二', '三', '四', '五', '六'];
 
     const PARTY_SHORT = ['中國國民黨' => '國民黨', '民主進步黨' => '民進黨', '台灣民眾黨' => '民眾黨', '台灣團結聯盟' => '台聯'];
-    const PARTY_LOGO = ['民主進步黨', '中國國民黨', '台灣民眾黨', '親民黨', '台灣團結聯盟', '民國黨', '無黨團結聯盟', '時代力量'];
+    // 黨徽：內政部政黨資訊網備案的黨徽，歐噴資料庫縮成 32x32 PNG（lydata.ronny-s3.click/party-icon/{內政部政黨編號}.png）。
+    // 立法院資料的黨籍名稱 → 內政部政黨編號（台聯在內政部叫「台聯黨」）；沒列的政黨用色點
+    const PARTY_LOGO = ['中國國民黨' => 1, '民主進步黨' => 16, '親民黨' => 90, '台灣團結聯盟' => 95, '無黨團結聯盟' => 106,
+        '時代力量' => 267, '民國黨' => 268, '台灣基進' => 303, '台灣民眾黨' => 350];
     const PARTY_COLOR = ['民進黨' => '#1b9431', '國民黨' => '#000095', '民眾黨' => '#28c8c8', '無黨籍' => '#8a8a8a'];
 
     public static function e($s)
@@ -394,11 +397,16 @@ class SiteHelper
     }
 
     /** 只有黨徽（沒有黨徽的政黨用小圓點），title 放政黨全名 */
+    public static function partyLogoUrl($full)
+    {
+        return isset(self::PARTY_LOGO[$full]) ? 'https://lydata.ronny-s3.click/party-icon/' . self::PARTY_LOGO[$full] . '.png' : null;
+    }
+
     public static function partyIcon($full)
     {
         $full = trim((string)$full) ?: '無黨籍';
-        if (in_array($full, self::PARTY_LOGO)) {
-            return sprintf('<img class="picon" src="/static/img/party/%s.svg" alt="%s" title="%s" width="16" height="16">', rawurlencode($full), self::e(self::partyShort($full)), self::e($full));
+        if ($url = self::partyLogoUrl($full)) {
+            return sprintf('<img class="picon" src="%s" alt="%s" title="%s" width="16" height="16">', $url, self::e(self::partyShort($full)), self::e($full));
         }
         return sprintf('<i class="picon" title="%s" style="background:%s"></i>', self::e($full), self::PARTY_COLOR[self::partyShort($full)] ?? '#8a8a8a');
     }
@@ -407,8 +415,8 @@ class SiteHelper
     {
         $full = trim((string)$full) ?: '無黨籍';
         $short = self::partyShort($full);
-        if (in_array($full, self::PARTY_LOGO)) {
-            $icon = sprintf('<img src="/static/img/party/%s.svg" alt="" width="16" height="16">', rawurlencode($full));
+        if ($url = self::partyLogoUrl($full)) {
+            $icon = sprintf('<img src="%s" alt="" width="16" height="16">', $url);
         } else {
             $icon = sprintf('<i style="background:%s"></i>', self::PARTY_COLOR[$short] ?? '#8a8a8a');
         }
