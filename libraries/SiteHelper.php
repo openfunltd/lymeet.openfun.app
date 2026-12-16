@@ -14,10 +14,7 @@ class SiteHelper
     const WD = ['日', '一', '二', '三', '四', '五', '六'];
 
     const PARTY_SHORT = ['中國國民黨' => '國民黨', '民主進步黨' => '民進黨', '台灣民眾黨' => '民眾黨', '台灣團結聯盟' => '台聯'];
-    // 黨徽：內政部政黨資訊網備案的黨徽，歐噴資料庫縮成 32x32 PNG（lydata.ronny-s3.click/party-icon/{內政部政黨編號}.png）。
-    // 立法院資料的黨籍名稱 → 內政部政黨編號（台聯在內政部叫「台聯黨」）；沒列的政黨用色點
-    const PARTY_LOGO = ['中國國民黨' => 1, '民主進步黨' => 16, '親民黨' => 90, '台灣團結聯盟' => 95, '無黨團結聯盟' => 106,
-        '時代力量' => 267, '民國黨' => 268, '台灣基進' => 303, '台灣民眾黨' => 350];
+    // 黨徽取 LYAPI 立委資料的「黨籍黨徽」欄位（內政部備案黨徽，歐噴資料庫縮成 32x32 PNG），見 partyLogos()
     const PARTY_COLOR = ['民進黨' => '#1b9431', '國民黨' => '#000095', '民眾黨' => '#28c8c8', '無黨籍' => '#8a8a8a'];
 
     public static function e($s)
@@ -397,9 +394,29 @@ class SiteHelper
     }
 
     /** 只有黨徽（沒有黨徽的政黨用小圓點），title 放政黨全名 */
+    /** 黨籍名稱 => 黨徽網址：從 LYAPI 歷屆立委的「黨籍黨徽」整理，快取一天；沒有黨徽的政黨不在表裡 */
+    public static function partyLogos()
+    {
+        static $map = null;
+        if (is_null($map)) {
+            $map = [];
+            try {
+                $res = LYAPI::cachedQuery('/legislators?' . LYAPI::qs(['output_fields' => ['黨籍', '黨籍黨徽'], 'limit' => 2000]), '各政黨黨徽');
+                foreach ($res->legislators ?? [] as $l) {
+                    if (($l->黨籍黨徽 ?? null) and ($p = trim($l->黨籍 ?? ''))) {
+                        $map[$p] = $l->黨籍黨徽;
+                    }
+                }
+            } catch (Exception $e) {
+                // 拿不到就全部用色點，不影響頁面
+            }
+        }
+        return $map;
+    }
+
     public static function partyLogoUrl($full)
     {
-        return isset(self::PARTY_LOGO[$full]) ? 'https://lydata.ronny-s3.click/party-icon/' . self::PARTY_LOGO[$full] . '.png' : null;
+        return self::partyLogos()[$full] ?? null;
     }
 
     public static function partyIcon($full)

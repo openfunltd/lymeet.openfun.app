@@ -44,7 +44,7 @@ $person = function ($who, $term) use ($partyOf) {
         return $this->escape($nm) . SiteHelper::partyIcon($party);
     }
     if (preg_match('#^(.+?)(立法院)?黨團$#u', $key, $m)) {
-        $full = isset(SiteHelper::PARTY_LOGO[$m[1]]) ? $m[1] : (array_search($m[1], SiteHelper::PARTY_SHORT) ?: null);
+        $full = SiteHelper::partyLogoUrl($m[1]) ? $m[1] : (array_search($m[1], SiteHelper::PARTY_SHORT) ?: null);
         if ($full) {
             return $this->escape($who) . SiteHelper::partyIcon($full);
         }

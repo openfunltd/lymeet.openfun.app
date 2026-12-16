@@ -16,7 +16,7 @@
 - 前端：伺服器端 render 的 PHP view，`static/css/common.css`（直播台風格；手機 600px 以下照資訊架構第 6 節）、`static/js/common.js`，無建置流程。影片用 hls.js（cdnjs）播 IVOD 的 m3u8；下載片段用 ffmpeg.wasm（`static/js/clip.js`，沿用 dataly-v2）。
 - 影片一律播 **Full（完整會議）**；Clip（委員片段）只拿「委員名稱＋起訖時間」當時間軸的標籤。
 - 本機啟動：`php -S 0:8889 route.php`；`config.inc.php`（不進 git）可把 `LYAPI_HOST` 指到本機跑的 v2。
-- Logo（`static/img/logo-*.svg`、`favicon.svg`）取自 research-ly-meet 的 design-system；政黨黨徽改用內政部政黨資訊網備案的黨徽（歐噴資料庫縮成 32x32 PNG，https://lydata.ronny-s3.click/party-icon/{內政部政黨編號}.png，對照見 SiteHelper::PARTY_LOGO）。
+- Logo（`static/img/logo-*.svg`、`favicon.svg`）取自 research-ly-meet 的 design-system；政黨黨徽改用內政部政黨資訊網備案的黨徽（歐噴資料庫縮成 32x32 PNG，https://lydata.ronny-s3.click/party-icon/{內政部政黨編號}.png，網址取 LYAPI 立委資料的「黨籍黨徽」欄位，見 SiteHelper::partyLogos）。
 
 ## 目錄
 
