@@ -253,10 +253,21 @@
 
   /* ---------- 段落目錄：正在讀的那一項標亮 ---------- */
   if (MEET && 'IntersectionObserver' in window) {
+    /* 同時有好幾段在標亮帶裡（短段落後面接著別段）時，以最上面那段為準；
+       不在目錄裡的段落（例如報告事項）不標任何一項。標亮的項目捲進目錄可見範圍 */
+    var secs = $$('.secblock[data-anchor]'), inBand = new Set(), tocBox = $('.toc');
     var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) { if (!en.isIntersecting) return; var a = en.target.dataset.anchor; $$('.toc li').forEach(function (li) { li.classList.toggle('on', li.dataset.anchor === a); }); });
+      entries.forEach(function (en) { if (en.isIntersecting) inBand.add(en.target); else inBand.delete(en.target); });
+      var top = null; for (var i = 0; i < secs.length; i++) { if (inBand.has(secs[i])) { top = secs[i]; break; } }
+      if (!top) return;
+      var a = top.dataset.anchor, onLi = null;
+      $$('.toc li').forEach(function (li) { var on = li.dataset.anchor === a; li.classList.toggle('on', on); if (on) onLi = li; });
+      if (onLi && tocBox && tocBox.scrollHeight > tocBox.clientHeight) {
+        var lr = onLi.getBoundingClientRect(), br = tocBox.getBoundingClientRect();
+        if (lr.top < br.top || lr.bottom > br.bottom) tocBox.scrollTop += lr.top - br.top - br.height / 3;
+      }
     }, { rootMargin: '-80px 0px -70% 0px' });
-    $$('.secblock[data-anchor]').forEach(function (s) { io.observe(s); });
+    secs.forEach(function (s) { io.observe(s); });
   }
 
   /* ---------- 底部議程時間軸：疊在影片播放列上面，捲動時標出目前讀到的單元 ---------- */
