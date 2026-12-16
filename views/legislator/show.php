@@ -32,10 +32,21 @@
     <div class="panel"><div class="list" id="plist">
     <?php if ($r->unavailable) { ?><p class="muted">發言資料暫時讀不到。</p><?php } elseif (!$r->groups) { ?><p class="muted" id="pempty"><?= ($this->q !== '' or $this->days) ? '這段期間沒有符合的發言。請放寬條件。' : ($this->chair ? '還沒有擔任主席的紀錄。' : '還沒有發言紀錄。') ?></p><?php } ?>
     <?php foreach ($r->groups as $g) { $m = $g['meet']; if (!$m) { continue; } $hits = $g['hits']; $first = $hits[0];
-      $best = $first; foreach ($hits as $h) { if (mb_strlen($h->內文 ?? '') > mb_strlen($best->內文 ?? '')) { $best = $h; } }
       $seg = MeetHelper::isSeg($m);
       $own = $rounds[$m->id] ?? [];
-      $extra = '<div class="quote">' . $this->escape(SiteHelper::snippet($best->內文 ?? '', '', 50)) . '</div>';
+      // 只列最有內容的 3 段（依字數挑、照發言順序排），每段前 50 字，點了跳到那一段；其餘到會議頁看
+      $pick = $hits;
+      usort($pick, fn($a, $b) => mb_strlen($b->內文 ?? '') <=> mb_strlen($a->內文 ?? ''));
+      $pick = array_slice($pick, 0, 3);
+      usort($pick, fn($a, $b) => strcmp($a->發言編號 ?? '', $b->發言編號 ?? ''));
+      $speechHref = fn($h) => '/meet/' . rawurlencode($m->id) . '?doc=' . rawurlencode($h->文件編號) . '#' . rawurlencode($h->發言編號);
+      $extra = '';
+      foreach ($pick as $h) {
+          $extra .= '<div class="quote"><a class="linkish" href="' . $this->escape($speechHref($h)) . '">' . ($this->q !== '' ? SearchHelper::highlightHtml($h, 1) : $this->escape(SiteHelper::snippet($h->內文 ?? '', '', 25))) . '</a></div>';   // snippet 的長度參數是一半（取前 2n 字）
+      }
+      if (count($hits) > count($pick)) {
+          $extra .= '<div><a class="linkish small" href="' . $this->escape($speechHref($first)) . '">看更多（這場共 ' . count($hits) . ' 段發言）→</a></div>';
+      }
       if ($this->chair) {
           // 擔任主席：不列「他的那一輪」
       } elseif ($seg and $own) {
@@ -45,13 +56,6 @@
               $extra .= '<div class="quote"><a class="linkish" href="' . $this->escape($href) . '">' . $this->escape($x['unit']) . ' › ' . $this->escape(SiteHelper::parseSpeaker($x['label'])[0] ?: $x['label']) . '</a></div>';
           }
           $extra .= '</div>';
-      }
-      if (count($hits) > 1) {
-          $extra .= '<details class="more-speech"><summary class="small">看這場的 ' . count($hits) . ' 段發言</summary>';
-          foreach ($hits as $h) {
-              $extra .= '<div class="quote"><a class="linkish small" href="/meet/' . rawurlencode($m->id) . '?doc=' . rawurlencode($h->文件編號) . '#' . $this->escape($h->發言編號) . '">' . ($this->q !== '' ? SearchHelper::highlightHtml($h, 1) : $this->escape(SiteHelper::snippet($h->內文 ?? '', '', 36))) . '</a></div>';
-          }
-          $extra .= '</details>';
       }
     ?>
       <?= $this->partial('common/meet-row', ['meet' => $m, 'q' => $this->q, 'snippet' => $extra, 'agenda' => '', 'focus' => $first->發言編號 ?? '']) ?>
