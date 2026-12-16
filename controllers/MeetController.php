@@ -236,6 +236,7 @@ class MeetController extends MiniEngine_Controller
         $this->view->gazette = $gazette;
         $this->view->ai = $ai;
         $this->view->ai_ivod = $ai_ivod;
+        $this->view->ai_slides = $ai_ivod ? MeetHelper::ivodSlides($ai_ivod->IVOD_ID) : [];
         $this->view->ai_versions = $ai_versions;
         $this->view->ai_version = $ai_version;
         $this->view->has_docs = (bool)$docs;

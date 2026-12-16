@@ -676,3 +676,8 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
 .art-pop .art-more{display:block;margin-top:4px;font-size:.82rem}
 .art-pop .art-tag{margin-left:6px;padding:0 5px;border-radius:3px;background:var(--warn-bg);color:var(--warn);font-size:.72rem;font-weight:500}
 .art-pop .art-same{font-size:.8rem}
+/* 影片裡播過的投影片（AI 逐字稿試作） */
+.vslide{display:block;margin:8px 0 10px;white-space:normal}
+.vslide a.gzimg{display:inline-block}
+.vslide img{display:block;width:240px;max-width:100%;height:auto;border:1px solid var(--line);border-radius:4px;background:var(--line)}
+.vslide figcaption{display:flex;align-items:center;gap:6px;margin-top:2px}

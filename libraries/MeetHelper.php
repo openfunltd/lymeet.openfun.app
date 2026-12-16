@@ -551,6 +551,41 @@ class MeetHelper
         return $res->data ?? $res;
     }
 
+    /**
+     * 影片裡播過的投影片（試作）：ly.govapi.tw 的 IVOD 畫面分析發布在 lydata 的 slides.json，
+     * 回傳 [['from' => 影片秒數, 'to' => 影片秒數, 'url' => 原圖, 'thumb' => 縮圖, 'width' => 寬, 'height' => 高], ...]，
+     * 依 from 排序；還沒分析的影片回傳 []。
+     * 新影片分析完才會有檔案，沒有的話 30 分鐘後再試。
+     */
+    public static function ivodSlides($ivod_id)
+    {
+        $ivod_id = intval($ivod_id);
+        $file = sys_get_temp_dir() . "/lymeet-ivod-slides-v2-{$ivod_id}.json";
+        if (file_exists($file) and filemtime($file) > time() - 1800) {
+            return json_decode(file_get_contents($file), true) ?: [];
+        }
+        $url = "https://lydata.ronny-s3.click/ivod-frames/{$ivod_id}/slides.json";
+        $curl = curl_init($url);
+        curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5,
+            CURLOPT_USERAGENT => 'lymeet.openfun.app (' . ($_SERVER['HTTP_HOST'] ?? 'cli') . ')']);
+        $start = microtime(true);
+        $res = curl_exec($curl);
+        $code = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        curl_close($curl);
+        LYAPI::addLog($url, "影片 {$ivod_id} 的投影片", sprintf('%.2fs', microtime(true) - $start));
+        $json = $code == 200 ? json_decode($res, true) : null;
+        $out = [];
+        foreach ($json['slides'] ?? [] as $s) {
+            if (isset($s['from'], $s['url'])) {
+                $out[] = ['from' => intval($s['from']), 'to' => intval($s['to'] ?? $s['from']), 'url' => $s['url'],
+                    'thumb' => $s['thumb'] ?? $s['url'], 'width' => intval($s['width'] ?? 0), 'height' => intval($s['height'] ?? 0)];
+            }
+        }
+        usort($out, fn($a, $b) => $a['from'] <=> $b['from']);
+        @file_put_contents($file, json_encode($out));
+        return $out;
+    }
+
     /** 這場會議有哪些公報文件（文件編號 → 筆數），依文件編號排序（公報編號遞增大致就是時間順序） */
     public static function gazetteDocs($meet_id, $date = null)
     {

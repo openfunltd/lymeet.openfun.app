@@ -16,6 +16,16 @@ $aiBanner = ($verTag === 'AI修正' ? '此內容為 AI 轉錄並修正生成' : 
 $seg = MeetHelper::isSeg($m);
 $this->body_class = 'meet-page';
 $e = fn($s) => $this->escape($s);
+// 影片裡播過的投影片（試作，ly.govapi.tw 的 IVOD 畫面分析）：完整版影片的開始時間，換算投影片出現的時鐘時間
+$fullStart = [];
+foreach ($this->fulls as $f) { $fullStart[intval($f->IVOD_ID)] = $f->開始時間 ?? null; }
+$slideFig = function ($sl, $ivod) use ($e, $fullStart) {
+    $clock = SiteHelper::clockAt($fullStart[$ivod] ?? null, $sl['from']) ?? SiteHelper::fmtSec($sl['from']);
+    // 逐字稿裡只放縮圖，點了用公報附圖的放大檢視（common.js，←→ 可切換這頁所有投影片）
+    $tw = 240; $th = ($sl['width'] and $sl['height']) ? intval(round($sl['height'] * $tw / $sl['width'])) : 135;
+    return '<figure class="vslide"><a class="gzimg vslideimg" href="' . $e($sl['url']) . '" target="_blank" rel="noopener" data-cap="' . $e($clock . ' 會議中播放的投影片') . '" title="放大看投影片"><img loading="lazy" src="' . $e($sl['thumb']) . '" width="' . $tw . '" height="' . $th . '" alt="會議中播放的投影片（' . $e($clock) . '）"></a>'
+        . '<figcaption class="muted small"><span class="mono">' . $e($clock) . '</span> 會議中播放的投影片<button type="button" class="bplay" data-play="' . intval($sl['from']) . '" data-ivod="' . intval($ivod) . '" data-label="投影片" aria-label="從這張投影片播放影片" title="從這張投影片播放影片">▶</button></figcaption></figure>';
+};
 
 // 影片：全部用 Full；Clip 只拿「委員名稱＋起訖時間」當時間軸的標籤
 $videos = [];
@@ -379,8 +389,18 @@ if ($units) {
     $srcs = MeetHelper::speechSources($this->pdfs, $gblocks);
     $docNos = array_flip(array_keys($g['docs']));
     $prevDoc = null;
+    // 投影片（試作）：只有完整版影片有畫面分析；依影片秒數放在播出當下那則發言之後（下一則開始前）
+    $gzSlides = []; $gzSlideAt = [];
     foreach ($gblocks as $bi => $b) {
         $sid = $b->發言編號;
+        $st = $g['times'][$sid] ?? null;
+        if ($st and isset($fullStart[$st['ivod']])) {
+            $sv = $st['ivod'];
+            if (!isset($gzSlides[$sv])) { $gzSlides[$sv] = MeetHelper::ivodSlides($sv); $gzSlideAt[$sv] = 0; }
+            while (isset($gzSlides[$sv][$gzSlideAt[$sv]]) and $gzSlides[$sv][$gzSlideAt[$sv]]['from'] < $st['start']) {
+                echo $slideFig($gzSlides[$sv][$gzSlideAt[$sv]++], $sv);
+            }
+        }
         $docChange = ($wholeMeet and count($g['docs']) > 1 and $b->文件編號 !== $prevDoc);
         if ($readOpen and ($docChange or !empty($g['starts'][$sid]) or !MeetHelper::isReadoutBlock($b))) {
             echo '</div></details>';
@@ -509,11 +529,16 @@ if ($units) {
         <?php } ?>
     <?php } ?>
     <?php if ($readOpen) { echo '</div></details>'; } ?>
+    <?php foreach ($gzSlides as $sv => $sls) { while (isset($sls[$gzSlideAt[$sv]])) { echo $slideFig($sls[$gzSlideAt[$sv]++], $sv); } } ?>
     <?php if ($open) { echo '</div>'; } ?>
 
     <?php } elseif ($isAI) { $iv = intval($this->ai_ivod->IVOD_ID); ?>
     <?php if (count($this->ai_fulls) > 1) { ?><nav class="doc-nav"><span class="muted small">這場會議分 <?= count($this->ai_fulls) ?> 支影片：</span><?php foreach ($this->ai_fulls as $f) { ?><a class="chip btn <?= intval($f->IVOD_ID) === $iv ? 'on' : '' ?>" aria-pressed="<?= intval($f->IVOD_ID) === $iv ? 'true' : 'false' ?>" href="/meet/<?= rawurlencode($m->id) ?>?view=ai<?= $day ? '&date=' . $e($day) : '' ?>&ivod=<?= intval($f->IVOD_ID) ?>"><?= $e(substr($f->開始時間, 5, 5) . ' ' . substr($f->開始時間, 11, 5)) ?></a><?php } ?></nav><?php } ?>
-    <?php $prevName = null; foreach ($ai['blocks'] as $b) {
+    <?php
+    // 投影片（試作）：依影片秒數插在播出當下那句話前面；最後一句之後才出現的放在最後一段結尾
+    $slides = $this->ai_slides ?? []; $slideAt = 0;
+    $lastBlock = count($ai['blocks']) - 1;
+    $prevName = null; foreach ($ai['blocks'] as $bi => $b) {
       $unk = empty($b['name']);
       // 跟 AI 修正版一致：當天主席講話用主席樣式；宣讀人員（聲紋編號「宣讀人員7」）靠右、官員頭像、不列編號
       $isChair = ($b['role'] === '主席' or (!$unk and $dayChair and $b['name'] === $dayChair));
@@ -522,7 +547,7 @@ if ($units) {
       $side = ($unk or $isChair) ? '' : ($isReader ? ' side-r' : SiteHelper::speechSide($b['role'])); ?>
       <div class="speech <?= $isChair ? 'chair' : '' ?> <?= $cont ? 'cont' : '' ?><?= $side ?>" id="<?= $e($b['anchor']) ?>" data-key="<?= $e($b['anchor']) ?>" data-who="<?= $e($unk ? '發言者待確認' : $b['name'] . ' ' . (($b['role'] === '官員' and $b['title']) ? ($b['org'] ?? '') . $b['title'] : $b['role'])) ?>" data-t="<?= intval($b['start']) ?>" data-tend="<?= intval($b['end']) ?>" data-ivod="<?= $iv ?>" data-est="0">
         <div class="who"><?php if (!$unk and isset($photos[$b['name']])) { echo SiteHelper::avatar($photos[$b['name']], true, null, $aivNote); } elseif ($side === ' side-r') { echo SiteHelper::orgAvatar($b['org'] ?? '', true, null, $aivNote); } ?><?php if ($unk) { ?><?= Glossary::term('發言者待確認', 'unk') ?><?php } elseif ($isChair) { ?><span class="chairname">主席<?= $b['name'] !== '主席' ? '（' . $e($b['name']) . '）' : '' ?></span><?php } elseif ($isReader) { ?><span>宣讀人員</span><?php } elseif ($b['role'] === '委員') { ?><a class="linkish" href="/legislator/<?= rawurlencode($b['name']) ?>"><?= $e($b['name']) ?> 委員</a><span class="role">立委<?= isset($parties[$b['name']]) ? '・' . $e(SiteHelper::partyShort($parties[$b['name']])) : '' ?></span><?php } elseif ($b['role'] === '官員' and $b['title']) { ?><span><?= $e($b['name']) ?> <?= $e($b['title']) ?></span><span class="role"><?= $e($b['org'] ?: '官員') ?></span><?php } else { ?><span><?= $e($b['name']) ?></span><?php if ($b['role'] !== '其他') { ?><span class="role"><?= $e($b['role']) ?></span><?php } ?><?php } ?><div class="btime mono" title="影片 <?= SiteHelper::fmtSec($b['start']) ?>"><?= SiteHelper::clockAt($this->ai_ivod->開始時間 ?? null, $b['start']) ?? SiteHelper::fmtSec($b['start']) ?><button type="button" class="bplay" data-play="<?= intval($b['start']) ?>" data-ivod="<?= $iv ?>" data-label="<?= $e($unk ? '發言者待確認' : $b['name']) ?>" aria-label="從這裡播放影片" title="從這裡播放影片">▶</button></div></div>
-        <div class="tx"><?php foreach ($b['sentences'] as $si => $s) { ?><span role="button" tabindex="0" class="snt" id="s-<?= $e($b['anchor']) ?>-<?= $si ?>" data-play="<?= $s['start'] ?>" data-ivod="<?= $iv ?>" data-anchor="s-<?= $e($b['anchor']) ?>-<?= $si ?>" data-label="<?= $e($unk ? '發言者待確認' : $b['name']) ?>" title="<?= SiteHelper::clockAt($this->ai_ivod->開始時間 ?? null, $s['start']) ?? SiteHelper::fmtSec($s['start']) ?> 從這句播放"><?= $e($s['text']) ?></span> <?php } ?></div>
+        <div class="tx"><?php foreach ($b['sentences'] as $si => $s) { while (isset($slides[$slideAt]) and $slides[$slideAt]['from'] <= $s['start']) { echo $slideFig($slides[$slideAt++], $iv); } ?><span role="button" tabindex="0" class="snt" id="s-<?= $e($b['anchor']) ?>-<?= $si ?>" data-play="<?= $s['start'] ?>" data-ivod="<?= $iv ?>" data-anchor="s-<?= $e($b['anchor']) ?>-<?= $si ?>" data-label="<?= $e($unk ? '發言者待確認' : $b['name']) ?>" title="<?= SiteHelper::clockAt($this->ai_ivod->開始時間 ?? null, $s['start']) ?? SiteHelper::fmtSec($s['start']) ?> 從這句播放"><?= $e($s['text']) ?></span> <?php } if ($bi === $lastBlock) { while (isset($slides[$slideAt])) { echo $slideFig($slides[$slideAt++], $iv); } } ?></div>
         <div class="acts"><button type="button" class="act" data-quote="<?= $e($b['anchor']) ?>">分享這段</button></div>
       </div>
     <?php } ?>

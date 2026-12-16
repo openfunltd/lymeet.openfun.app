@@ -454,7 +454,7 @@
   function show() {
     var a = list[idx];
     box.querySelector('img').src = a.getAttribute('href');
-    box.querySelector('.lbinfo').textContent = (idx + 1) + ' / ' + list.length;
+    box.querySelector('.lbinfo').textContent = (idx + 1) + ' / ' + list.length + (a.dataset.cap ? '　' + a.dataset.cap : '');
     box.querySelector('.lbopen').setAttribute('href', a.getAttribute('href'));
     box.querySelector('.lbprev').disabled = idx === 0;
     box.querySelector('.lbnext').disabled = idx === list.length - 1;
@@ -475,15 +475,16 @@
     var a = ev.target.closest && ev.target.closest('a.gzimg');
     if (!a || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button !== 0) return;
     ev.preventDefault();
-    var row = a.closest('.gzimgrow');
-    list = row ? Array.prototype.slice.call(row.querySelectorAll('a.gzimg')) : [a];
+    // 影片裡播過的投影片：←→ 切換這頁所有投影片；公報附圖：切換同一則發言的圖
+    var row = a.classList.contains('vslideimg') ? document : a.closest('.gzimgrow');
+    list = row ? Array.prototype.slice.call(row.querySelectorAll(a.classList.contains('vslideimg') ? 'a.vslideimg' : 'a.gzimg')) : [a];
     idx = Math.max(0, list.indexOf(a));
     close();
     box = document.createElement('div');
     box.className = 'lightbox';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'true');
-    box.setAttribute('aria-label', '公報附圖');
+    box.setAttribute('aria-label', a.classList.contains('vslideimg') ? '投影片' : '公報附圖');
     box.innerHTML = '<div class="lbbar"><span class="lbinfo"></span><a class="lbopen" target="_blank" rel="noopener">開新分頁看原圖</a><button type="button" class="lbclose" aria-label="關閉">×</button></div>' +
       '<button type="button" class="lbprev" aria-label="上一張">‹</button><img alt="公報附圖"><button type="button" class="lbnext" aria-label="下一張">›</button>';
     box.addEventListener('click', function (e) {
