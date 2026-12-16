@@ -5,10 +5,14 @@ $ai = $this->ai;
 $isAI = ($this->view_mode === 'ai' and $ai);
 $isGZ = (bool)$g;
 $aiv = $this->ai_version ?? null;   // ?ver= 的 AI 逐字稿處理版本：借用公報版畫法，但不是公報
-$aivNote = 'AI 依聲紋和上下文判斷的發言者，可能有誤';   // AI 修正版頭像標「?」：沒有逐段相似度（LLM 可能依上下文改說話者），不放百分比
+$aivNote = 'AI 依聲紋和上下文判斷的發言者，可能有誤';   // AI 版頭像一律只標「?」不放百分比：AI 修正版沒有逐段相似度（LLM 可能依上下文改說話者），AI 轉錄版也跟著一致，免得兩版看起來不同
 // 段落目錄旁的版本標記：公報／AI轉錄（原始-N、逐支影片）／AI修正（終結版-N）
 $verTag = $aiv ? (preg_match('#^終結版#u', $aiv->版本) ? 'AI修正' : (preg_match('#^原始#u', $aiv->版本) ? 'AI轉錄' : 'AI ' . $aiv->版本)) : ($isAI ? 'AI轉錄' : '公報');
 $hasText = ($isAI or $isGZ);
+// AI 版（轉錄、修正）頂部說明：兩版同一套寫法；沒有公報的會議（非委員會主辦的公聽會）不提公報出版
+$aiBanner = ($verTag === 'AI修正' ? '此內容為 AI 轉錄並修正生成' : '此內容為 AI 轉錄生成') . '，'
+    . (($m->type === '公聽會' and !$m->committees) ? '非正式紀錄，這類會議多半不刊登公報，' : '非正式公報內容，公報內容會在會後 20-30 日出版後更新至本站中，')
+    . '引用相關內容請與原始 IVOD 比對確認';
 $seg = MeetHelper::isSeg($m);
 $this->body_class = 'meet-page';
 $e = fn($s) => $this->escape($s);
@@ -102,7 +106,7 @@ try {
 $ivodLive = $m->ivod_links[0] ?? 'https://ivod.ly.gov.tw/';
 $noGz = ($m->type === '公聽會' and !$m->committees);
 $lyzer = null;
-if ($isGZ and in_array($m->type, ['委員會', '公聽會']) and $g['doc_id']) {
+if ($isGZ and !$aiv and in_array($m->type, ['委員會', '公聽會']) and $g['doc_id']) {   // AI 版的文件編號（ASR_…）不是公報，LYZER 沒有
     $lyzer = 'https://lyzer.tw/gazettes/' . rawurlencode($g['doc_id']) . '/';
 }
 $bills = $this->bills;
@@ -145,7 +149,7 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
     <?php if ($aiv and !isset(array_flip(array_map(fn($v) => $v->版本, $shownVers))[$aiv->版本])) { ?><span class="chip btn on" title="<?= $e($aiv->版本說明 ?? '') ?>">AI <?= $e($aiv->版本) ?></span><?php } ?>
   </nav><?php } ?>
   <?php if ($isGZ and $gzVol) { ?><div class="bigline"><span class="small">公報</span><span class="bignum"><?= $e($gzVol) ?></span><?php if ($wholeMeet and count($g['docs']) > 1) { ?><span class="small muted">共 <?= count($g['docs']) ?> 份文件</span><?php } elseif ($pageText) { ?><span class="small muted">這份文件第 <?= $e($pageText) ?> 頁</span><?php } ?></div>
-  <?php } elseif ($isAI) { ?><div class="bigline"><span class="bignum"><?= $e(SiteHelper::hms($this->ai_ivod->開始時間 ?? '')) ?></span></div><?php } ?>
+  <?php } ?>
   <?php if ($day) { ?><nav class="daytabs" aria-label="會議日期"><?php foreach ($m->dates as $i => $d) { ?><a class="chip btn <?= $d === $day ? 'on' : '' ?>" aria-pressed="<?= $d === $day ? 'true' : 'false' ?>" href="/meet/<?= rawurlencode($m->id) ?>?date=<?= $e($d) ?>"><?= SiteHelper::fmtFull($d) ?></a><?php } ?></nav>
   <div class="meta"><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } ?></div>
   <?php } else { ?><div class="meta"><span><?= implode('、', array_map([SiteHelper::class, 'fmtFull'], $m->dates)) ?></span><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } ?></div><?php } ?>
@@ -177,8 +181,8 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
       <?php } ?>
     </ul></details><?php } ?>
   </div>
-  <?php if ($aiv) { $st = (array)($aiv->處理統計 ?? []); ?><div class="banner ai"><span><?= $verTag === 'AI修正' ? '此內容為 AI 轉錄並修正生成' : '此內容為 AI 轉錄生成' ?>，非正式公報內容，公報內容會在會後 20-30 日出版後更新至本站中，引用相關內容請與原始 IVOD 比對確認</span><?php if ($st and $this->debug) { ?><details class="small"><summary>處理統計</summary><?= $e(implode('、', array_map(fn($k, $v) => "{$k} {$v}", array_keys($st), array_values($st)))) ?></details><?php } ?></div><?php } ?>
-  <?php if ($isAI) { ?><div class="banner ai"><span>AI 轉錄稿非官方紀錄，引用請以公報為準。</span></div>
+  <?php if ($aiv) { $st = (array)($aiv->處理統計 ?? []); ?><div class="banner ai"><span><?= $e($aiBanner) ?></span><?php if ($st and $this->debug) { ?><details class="small"><summary>處理統計</summary><?= $e(implode('、', array_map(fn($k, $v) => "{$k} {$v}", array_keys($st), array_values($st)))) ?></details><?php } ?></div><?php } ?>
+  <?php if ($isAI) { ?><div class="banner ai"><span><?= $e($aiBanner) ?></span></div>
   <?php } ?>
   <?php $offIvod = $m->ivod_links[0] ?? null; if ($ppgUrl or ($isGZ and $pdf) or $offIvod or $lyzer or $lawtrace) { ?><div class="banner gz srcs">
     <div class="srcgrp"><span class="muted small">立法院官方來源：</span><?php if ($ppgUrl) { ?><a href="<?= $e($ppgUrl) ?>" target="_blank" rel="noopener">議事網 ↗</a><?php } ?><?php if ($isGZ and $pdf and count($this->pdfs) > 1) {
@@ -332,10 +336,25 @@ if ($units) {
       <?php } ?>
       </ol>
     <?php } } ?>
-  <?php } elseif ($isAI) { ?>
-    <div class="sess">委員的影片段落</div>
-    <?php if ($clipData) { ?><ol><?php foreach ($clipData as $i => $c) { ?><li data-person="<?= $e($c['name']) ?>"><?php if (!is_null($c['offset']) and $c['ivod'] === intval($this->ai_ivod->IVOD_ID)) { ?><a class="tocbtn-item" href="#<?= $e($c['anchor'] ?? ('ai-' . $c['ivod'] . '-' . intval($c['offset']))) ?>" data-play="<?= intval($c['offset']) ?>" data-ivod="<?= $c['ivod'] ?>" data-label="<?= $e($c['name']) ?> 委員"><?php } else { ?><span class="tocbtn-item off"><?php } ?><span class="tt"><?= $e(substr(SiteHelper::hms($c['start']), 0, 5)) ?></span><span class="sb"></span><span class="tperson"><?= $e($c['name']) ?> 委員<?= isset($parties[$c['name']]) ? '<span class="tparty">' . $e(SiteHelper::partyShort($parties[$c['name']])) . '</span>' : '' ?></span><?= (!is_null($c['offset']) and $c['ivod'] === intval($this->ai_ivod->IVOD_ID)) ? '</a>' : '</span>' ?></li><?php } ?></ol>
-    <?php } else { ?><p class="muted small" style="padding:0 10px">這場沒有委員質詢片段。</p><?php } ?>
+  <?php } elseif ($isAI) {
+    // 沒有委員質詢片段（Clip）的會議（審預算、協商…）：改列逐字稿裡委員講比較長的發言，一樣可以跳過去
+    $aiTurns = [];
+    if (!$clipData) {
+        $lastName = null;
+        foreach ($ai['blocks'] as $b) {
+            $nm = $b['name'] ?? '';
+            if ($nm === '' or $b['role'] !== '委員' or ($dayChair and $nm === $dayChair)) { $lastName = $nm ?: $lastName; continue; }
+            $len = array_sum(array_map(fn($x) => mb_strlen($x['text']), $b['sentences']));
+            if ($len < 40 or $nm === $lastName) continue;
+            $aiTurns[] = $b;
+            $lastName = $nm;
+        }
+    }
+  ?>
+    <div class="sess"><?= $clipData ? '委員的影片段落' : '委員發言' ?></div>
+    <?php if ($aiTurns) { ?><ol><?php foreach ($aiTurns as $b) { ?><li data-person="<?= $e($b['name']) ?>"><a class="tocbtn-item" href="#<?= $e($b['anchor']) ?>" data-play="<?= intval($b['start']) ?>" data-ivod="<?= intval($this->ai_ivod->IVOD_ID) ?>" data-label="<?= $e($b['name']) ?> 委員"><span class="tt"><?= $e(substr((string)(SiteHelper::clockAt($this->ai_ivod->開始時間 ?? null, $b['start']) ?? SiteHelper::fmtSec($b['start'])), 0, 5)) ?></span><span class="sb"></span><span class="tperson"><?= $e($b['name']) ?> 委員<?= isset($parties[$b['name']]) ? '<span class="tparty">' . $e(SiteHelper::partyShort($parties[$b['name']])) . '</span>' : '' ?></span></a></li><?php } ?></ol>
+    <?php } elseif ($clipData) { ?><ol><?php foreach ($clipData as $i => $c) { ?><li data-person="<?= $e($c['name']) ?>"><?php if (!is_null($c['offset']) and $c['ivod'] === intval($this->ai_ivod->IVOD_ID)) { ?><a class="tocbtn-item" href="#<?= $e($c['anchor'] ?? ('ai-' . $c['ivod'] . '-' . intval($c['offset']))) ?>" data-play="<?= intval($c['offset']) ?>" data-ivod="<?= $c['ivod'] ?>" data-label="<?= $e($c['name']) ?> 委員"><?php } else { ?><span class="tocbtn-item off"><?php } ?><span class="tt"><?= $e(substr(SiteHelper::hms($c['start']), 0, 5)) ?></span><span class="sb"></span><span class="tperson"><?= $e($c['name']) ?> 委員<?= isset($parties[$c['name']]) ? '<span class="tparty">' . $e(SiteHelper::partyShort($parties[$c['name']])) . '</span>' : '' ?></span><?= (!is_null($c['offset']) and $c['ivod'] === intval($this->ai_ivod->IVOD_ID)) ? '</a>' : '</span>' ?></li><?php } ?></ol>
+    <?php } else { ?><p class="muted small" style="padding:0 10px">這場沒有委員發言。</p><?php } ?>
   <?php } ?>
   </aside>
 
@@ -494,9 +513,15 @@ if ($units) {
 
     <?php } elseif ($isAI) { $iv = intval($this->ai_ivod->IVOD_ID); ?>
     <?php if (count($this->ai_fulls) > 1) { ?><nav class="doc-nav"><span class="muted small">這場會議分 <?= count($this->ai_fulls) ?> 支影片：</span><?php foreach ($this->ai_fulls as $f) { ?><a class="chip btn <?= intval($f->IVOD_ID) === $iv ? 'on' : '' ?>" aria-pressed="<?= intval($f->IVOD_ID) === $iv ? 'true' : 'false' ?>" href="/meet/<?= rawurlencode($m->id) ?>?view=ai<?= $day ? '&date=' . $e($day) : '' ?>&ivod=<?= intval($f->IVOD_ID) ?>"><?= $e(substr($f->開始時間, 5, 5) . ' ' . substr($f->開始時間, 11, 5)) ?></a><?php } ?></nav><?php } ?>
-    <?php $prevName = null; foreach ($ai['blocks'] as $b) { $unk = empty($b['name']); $isChair = $b['role'] === '主席'; $cont = (!$unk and $b['name'] === $prevName); $prevName = $unk ? null : $b['name']; $side = ($unk or $isChair or str_starts_with($b['name'], '宣讀人員')) ? '' : SiteHelper::speechSide($b['role']); ?>
+    <?php $prevName = null; foreach ($ai['blocks'] as $b) {
+      $unk = empty($b['name']);
+      // 跟 AI 修正版一致：當天主席講話用主席樣式；宣讀人員（聲紋編號「宣讀人員7」）靠右、官員頭像、不列編號
+      $isChair = ($b['role'] === '主席' or (!$unk and $dayChair and $b['name'] === $dayChair));
+      $isReader = (!$unk and str_starts_with($b['name'], '宣讀人員'));
+      $cont = (!$unk and $b['name'] === $prevName); $prevName = $unk ? null : $b['name'];
+      $side = ($unk or $isChair) ? '' : ($isReader ? ' side-r' : SiteHelper::speechSide($b['role'])); ?>
       <div class="speech <?= $isChair ? 'chair' : '' ?> <?= $cont ? 'cont' : '' ?><?= $side ?>" id="<?= $e($b['anchor']) ?>" data-key="<?= $e($b['anchor']) ?>" data-who="<?= $e($unk ? '發言者待確認' : $b['name'] . ' ' . (($b['role'] === '官員' and $b['title']) ? ($b['org'] ?? '') . $b['title'] : $b['role'])) ?>" data-t="<?= intval($b['start']) ?>" data-tend="<?= intval($b['end']) ?>" data-ivod="<?= $iv ?>" data-est="0">
-        <div class="who"><?php if (!$unk and isset($photos[$b['name']])) { echo SiteHelper::avatar($photos[$b['name']], true, $b['score'] ?? null); } elseif ($side === ' side-r') { echo SiteHelper::orgAvatar($b['org'] ?? '', true, $b['score'] ?? null); } ?><?php if ($unk) { ?><?= Glossary::term('發言者待確認', 'unk') ?><?php } elseif ($b['role'] === '委員') { ?><a class="linkish" href="/legislator/<?= rawurlencode($b['name']) ?>"><?= $e($b['name']) ?> 委員</a><span class="role">立委<?= isset($parties[$b['name']]) ? '・' . $e(SiteHelper::partyShort($parties[$b['name']])) : '' ?></span><?php } elseif ($isChair) { ?><span class="chairname">主席<?= $b['name'] !== '主席' ? '（' . $e($b['name']) . '）' : '' ?></span><?php } elseif ($b['role'] === '官員' and $b['title']) { ?><span><?= $e($b['name']) ?> <?= $e($b['title']) ?></span><span class="role"><?= $e($b['org'] ?: '官員') ?></span><?php } else { ?><span><?= $e($b['name']) ?></span><span class="role"><?= $e($b['role']) ?></span><?php } ?><div class="btime mono" title="影片 <?= SiteHelper::fmtSec($b['start']) ?>"><?= SiteHelper::clockAt($this->ai_ivod->開始時間 ?? null, $b['start']) ?? SiteHelper::fmtSec($b['start']) ?><button type="button" class="bplay" data-play="<?= intval($b['start']) ?>" data-ivod="<?= $iv ?>" data-label="<?= $e($unk ? '發言者待確認' : $b['name']) ?>" aria-label="從這裡播放影片" title="從這裡播放影片">▶</button></div></div>
+        <div class="who"><?php if (!$unk and isset($photos[$b['name']])) { echo SiteHelper::avatar($photos[$b['name']], true, null, $aivNote); } elseif ($side === ' side-r') { echo SiteHelper::orgAvatar($b['org'] ?? '', true, null, $aivNote); } ?><?php if ($unk) { ?><?= Glossary::term('發言者待確認', 'unk') ?><?php } elseif ($isChair) { ?><span class="chairname">主席<?= $b['name'] !== '主席' ? '（' . $e($b['name']) . '）' : '' ?></span><?php } elseif ($isReader) { ?><span>宣讀人員</span><?php } elseif ($b['role'] === '委員') { ?><a class="linkish" href="/legislator/<?= rawurlencode($b['name']) ?>"><?= $e($b['name']) ?> 委員</a><span class="role">立委<?= isset($parties[$b['name']]) ? '・' . $e(SiteHelper::partyShort($parties[$b['name']])) : '' ?></span><?php } elseif ($b['role'] === '官員' and $b['title']) { ?><span><?= $e($b['name']) ?> <?= $e($b['title']) ?></span><span class="role"><?= $e($b['org'] ?: '官員') ?></span><?php } else { ?><span><?= $e($b['name']) ?></span><?php if ($b['role'] !== '其他') { ?><span class="role"><?= $e($b['role']) ?></span><?php } ?><?php } ?><div class="btime mono" title="影片 <?= SiteHelper::fmtSec($b['start']) ?>"><?= SiteHelper::clockAt($this->ai_ivod->開始時間 ?? null, $b['start']) ?? SiteHelper::fmtSec($b['start']) ?><button type="button" class="bplay" data-play="<?= intval($b['start']) ?>" data-ivod="<?= $iv ?>" data-label="<?= $e($unk ? '發言者待確認' : $b['name']) ?>" aria-label="從這裡播放影片" title="從這裡播放影片">▶</button></div></div>
         <div class="tx"><?php foreach ($b['sentences'] as $si => $s) { ?><span role="button" tabindex="0" class="snt" id="s-<?= $e($b['anchor']) ?>-<?= $si ?>" data-play="<?= $s['start'] ?>" data-ivod="<?= $iv ?>" data-anchor="s-<?= $e($b['anchor']) ?>-<?= $si ?>" data-label="<?= $e($unk ? '發言者待確認' : $b['name']) ?>" title="<?= SiteHelper::clockAt($this->ai_ivod->開始時間 ?? null, $s['start']) ?? SiteHelper::fmtSec($s['start']) ?> 從這句播放"><?= $e($s['text']) ?></span> <?php } ?></div>
         <div class="acts"><button type="button" class="act" data-quote="<?= $e($b['anchor']) ?>">分享這段</button></div>
       </div>
