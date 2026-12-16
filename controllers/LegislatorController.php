@@ -28,7 +28,7 @@ class LegislatorController extends MiniEngine_Controller
         $this->view->title = '立委';
     }
 
-    /** /legislator/{姓名}?q=&days=&role=chair&page= */
+    /** /legislator/{姓名}?q=&days=&role=chair&before=YYYY-MM-DD（翻頁：這天以前的會議） */
     public function showAction($name)
     {
         try {
@@ -43,10 +43,10 @@ class LegislatorController extends MiniEngine_Controller
         }
         $q = trim((string)($_GET['q'] ?? ''));
         $days = intval($_GET['days'] ?? 0);
-        $page = max(1, intval($_GET['page'] ?? 1));
+        $before = preg_match('#^\d{4}-\d{2}-\d{2}$#', $_GET['before'] ?? '') ? $_GET['before'] : null;
         $from = in_array($days, [3, 7, 30, 90]) ? SiteHelper::addDays(SiteHelper::today(), -$days) : null;
         $chair = ($_GET['role'] ?? '') === 'chair';
-        $result = LegislatorHelper::speeches($name, $q, $page, $from, null, $chair ? '主席' : '委員');
+        $result = LegislatorHelper::speeches($name, $q, $before, $from, null, $chair ? '主席' : '委員');
         $this->view->chair = $chair;
         $this->view->chair_count = LegislatorHelper::chairCount($name);
         [$meet_count, $speech_count] = LegislatorHelper::meetCount($name);

@@ -61,12 +61,11 @@
       <?= $this->partial('common/meet-row', ['meet' => $m, 'q' => $this->q, 'snippet' => $extra, 'agenda' => '', 'focus' => $first->發言編號 ?? '']) ?>
     <?php } ?>
     </div>
-    <?php if ($r->total_page > 1) { ?>
+    <?php if ($r->before or $r->next_before) { ?>
     <p class="row small" style="margin-top:12px">
-      <?php $base = $self . '?q=' . rawurlencode($this->q) . '&days=' . intval($this->days) . ($this->chair ? '&role=chair' : '') . '&page='; ?>
-      <?php if ($r->page > 1) { ?><a class="linkish" href="<?= $base . ($r->page - 1) ?>">← 上一頁</a><?php } ?>
-      <span class="muted">第 <?= $r->page ?> 頁，共 <?= $r->total_page ?> 頁</span>
-      <?php if ($r->page < $r->total_page) { ?><a class="linkish" href="<?= $base . ($r->page + 1) ?>">下一頁 →</a><?php } ?>
+      <?php $base = $self . '?q=' . rawurlencode($this->q) . '&days=' . intval($this->days) . ($this->chair ? '&role=chair' : ''); ?>
+      <?php if ($r->before) { ?><a class="linkish" href="<?= $base ?>">← 回到最新</a><span class="muted">（<?= SiteHelper::ymd($r->before) ?> 以前的會議）</span><?php } ?>
+      <?php if ($r->next_before) { ?><a class="linkish" href="<?= $base . '&before=' . $r->next_before ?>">更早的會議 →</a><?php } ?>
     </p>
     <?php } ?>
     </div></section>

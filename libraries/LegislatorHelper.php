@@ -321,29 +321,81 @@ class LegislatorHelper
     }
 
     /**
-     * 發言（公報發言索引），可加關鍵字與日期區間，依會議分組。
-     * @return object { total, page, total_page, groups }
+     * 發言（公報發言索引），可加關鍵字與日期區間，依會議分組；一頁列最近 $per 場會議（不是 50 段發言：發言多的委員一場就上百段，
+     * 以前一頁常常只有 1 場）。翻頁用日期：$before＝這一頁只看這天以前（不含）的會議。
+     * 先只抓 會議代碼／日期 找出這一頁的會議（照日期往前數到 $per 場，同一天的會議一起列），再抓那幾天的發言全文。
+     * @return object { unavailable, groups, next_before（還有更早的會議時給下一頁的 before）, before }
      */
-    public static function speeches($name, $q = '', $page = 1, $from = null, $to = null, $role = '委員')
+    public static function speeches($name, $q = '', $before = null, $from = null, $to = null, $role = '委員', $per = 10)
     {
-        $qs = LYAPI::qs([
+        $out = new StdClass;
+        $out->unavailable = false;
+        $out->groups = [];
+        $out->before = $before;
+        $out->next_before = null;
+        $top = $to ?: SiteHelper::today();
+        if ($before) {
+            $top = min($top, SiteHelper::addDays($before, -1));
+        }
+        if ($from and $from > $top) {
+            return $out;
+        }
+        $base = [
             '發言者' => $name,
             '發言者身分' => $role,   // 委員：以委員身分發言；主席：擔任主席（公報記的主席發言者）
             '區塊種類' => '發言',
-            '日期:' => $from ? "{$from}," . ($to ?: SiteHelper::today()) : null,
             'q' => $q !== '' ? '"' . trim($q, '"') . '"' : null,
-            'limit' => 50,
-            'page' => max(1, intval($page)),
             'sort' => '日期>',
-            'output_fields' => ['發言編號', '文件編號', '會議代碼', '會議種類', '日期', '發言者', '發言者身分', '內文', '發言時間', '影片', '順序', '段落', '質詢輪次委員'],
-        ]);
-        $res = LYAPI::speeches($qs, "{$name} " . ($role === '主席' ? '擔任主席的發言' : '的發言') . ($q !== '' ? "（{$q}）" : ''));
-        $out = new StdClass;
-        $out->unavailable = is_null($res);
-        $out->total = intval($res->total ?? 0);
-        $out->page = max(1, intval($page));
-        $out->total_page = intval($res->total_page ?? 1);
-        $out->groups = SearchHelper::groupByMeet((array)($res->speeches ?? []));
+        ];
+        $what = "{$name} " . ($role === '主席' ? '擔任主席的發言' : '的發言') . ($q !== '' ? "（{$q}）" : '');
+        // 1. 這一頁的會議：照日期往前，數到第 $per 場；那一天的其他會議也算進來（下一頁從更早一天開始，才不會漏）
+        $meets = [];
+        $cut = null;
+        for ($pg = 1; $pg <= 5 and !$out->next_before; $pg ++) {
+            $res = LYAPI::speeches(LYAPI::qs($base + ['日期:' => ($from ?: '1990-01-01') . ",{$top}", 'limit' => 1000, 'page' => $pg,
+                'output_fields' => ['會議代碼', '日期']]), "{$what}：找這一頁的會議");
+            if (is_null($res)) {
+                $out->unavailable = true;
+                return $out;
+            }
+            foreach ((array)($res->speeches ?? []) as $sp) {
+                $d = substr((string)($sp->日期 ?? ''), 0, 10);
+                if ($cut and $d < $cut) {
+                    $out->next_before = $cut;
+                    break;
+                }
+                $mid = is_array($sp->會議代碼) ? ($sp->會議代碼[0] ?? '') : $sp->會議代碼;
+                $meets[$mid] = true;
+                if (!$cut and count($meets) >= $per) {
+                    $cut = $d;
+                }
+            }
+            if ($pg >= intval($res->total_page ?? 1)) {
+                break;
+            }
+        }
+        if (!$meets) {
+            return $out;
+        }
+        $low = $cut ?: ($from ?: '1990-01-01');
+        // 2. 那幾天的發言全文（看更多的段數、挑最長的 3 段要用）
+        $all = [];
+        for ($pg = 1; $pg <= 5; $pg ++) {
+            $res = LYAPI::speeches(LYAPI::qs($base + ['日期:' => "{$low},{$top}", 'limit' => 1000, 'page' => $pg,
+                'output_fields' => ['發言編號', '文件編號', '會議代碼', '會議種類', '日期', '發言者', '發言者身分', '內文', '發言時間', '影片', '順序', '段落', '質詢輪次委員']]), $what);
+            if (is_null($res)) {
+                $out->unavailable = true;
+                return $out;
+            }
+            $all = array_merge($all, (array)($res->speeches ?? []));
+            if ($pg >= intval($res->total_page ?? 1)) {
+                break;
+            }
+        }
+        $out->groups = SearchHelper::groupByMeet($all);
+        // 依列表上顯示的會議日期排（同一天好幾場的發言交錯出現；公報發言的日期也可能跟會議日期差一天，照第一次出現的順序會亂）
+        $last = fn($g) => ($g['meet']->date ?? '') ?: max(array_map(fn($h) => substr((string)($h->日期 ?? ''), 0, 10), $g['hits']));
+        usort($out->groups, fn($a, $b) => strcmp($last($b), $last($a)));
         return $out;
     }
 
