@@ -425,7 +425,7 @@ class SiteHelper
         if ($url = self::partyLogoUrl($full)) {
             return sprintf('<img class="picon" src="%s" alt="%s" title="%s" width="16" height="16">', $url, self::e(self::partyShort($full)), self::e($full));
         }
-        return sprintf('<i class="picon" title="%s" style="background:%s"></i>', self::e($full), self::PARTY_COLOR[self::partyShort($full)] ?? '#8a8a8a');
+        return sprintf('<i class="picon" role="img" aria-label="%s" title="%s" style="background:%s"></i>', self::e(self::partyShort($full)), self::e($full), self::PARTY_COLOR[self::partyShort($full)] ?? '#8a8a8a');
     }
 
     public static function partyChip($full)

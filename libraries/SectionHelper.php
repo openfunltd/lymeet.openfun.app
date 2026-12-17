@@ -149,7 +149,7 @@ class SectionHelper
         $first = preg_split('#(?<![A-Za-z])[ 　]|[ 　](?![A-Za-z])#u', $n)[0];
         [$disp, $role, $person] = SiteHelper::parseSpeaker($first);
         $person = $person ? TranscriptHelper::legKey($person) : $person;
-        $party = ($person and isset($parties[$person])) ? '<span class="tparty">' . SiteHelper::e(SiteHelper::partyShort($parties[$person])) . '</span>' : '';
+        $party = ($person and isset($parties[$person])) ? '<span class="tparty">' . SiteHelper::partyIcon($parties[$person]) . '</span>' : '';
         return '<span class="tperson">' . SiteHelper::e($disp ?: $n) . $party . $cont . '</span>';
     }
 
