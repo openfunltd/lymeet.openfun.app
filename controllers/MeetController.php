@@ -296,6 +296,30 @@ class MeetController extends MiniEngine_Controller
         return $this->noview();
     }
 
+    /**
+     * 預算審查會議的預算科目（前端 static/js/budget.js）：?date=會議日期 → 這天審的機關科目（BudgetHelper::vocab）；
+     * 加 plan=工作計畫編號&year=年度&name=分支計畫名稱 → 那個分支計畫的預算數與說明
+     */
+    public function budgetAction($id)
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $m = MeetHelper::getMeet($id);
+        } catch (Exception $e) {
+            http_response_code(404);
+            echo '{}';
+            return $this->noview();
+        }
+        header('Cache-Control: public, max-age=3600');
+        if (preg_match('#^\d{10}$#', $_GET['plan'] ?? '')) {
+            echo json_encode(BudgetHelper::plan($_GET['plan'], intval($_GET['year'] ?? 0), (string)($_GET['name'] ?? '')), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            return $this->noview();
+        }
+        $date = preg_match('#^\d{4}-\d{2}-\d{2}$#', $_GET['date'] ?? '') ? $_GET['date'] : ($m->date ?? date('Y-m-d'));
+        echo json_encode(BudgetHelper::vocab($m, $date), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        return $this->noview();
+    }
+
     /** 這份文件的公報頁碼範圍（取自發言的公報起始頁／結束頁） */
     public static function docPages(array $blocks)
     {

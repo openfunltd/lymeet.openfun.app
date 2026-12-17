@@ -260,6 +260,11 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
 <?php
 // ===== 有逐字稿：段落目錄、議程時間軸、逐字稿、影片 =====
 $units = $isGZ ? $g['units'] : [];
+// 預算審查會議：每個段落屬於哪個機關（依主席宣告的機關分組，跟段落目錄同一套），給 budget.js 判斷「第2目」是哪個機關的
+$orgOf = [];
+if ($units and ($m->segmenter ?? '') === '委員會預算審查') {
+    foreach ($units as $u) { $org = ''; foreach ($u['items'] as $it) { if ($it['kind'] === 'group') { $org = SectionHelper::name($it['label']); } if ($org !== '' and !empty($it['anchor'])) { $orgOf[$it['anchor']] = $org; } } }
+}
 if ($units) {
     // 議程時間軸：每個單元的寬度照實際時間（影片開始時間＋段落秒數換成時刻）。
     // 單元長度＝到下一個單元開始；跨天或最後一個單元算到自己最後一段＋影片結束；沒有時間的單元給一小格
@@ -459,7 +464,7 @@ if ($units) {
             $secIndex ++;
             $prev_speaker = null;
             $person = SectionHelper::personOf($it);
-            echo '<div class="secblock" id="sec-' . $e($it['anchor']) . '" data-anchor="' . $e($it['anchor']) . '"' . ($person ? ' data-person="' . $e($person) . '"' : '') . '>';
+            echo '<div class="secblock" id="sec-' . $e($it['anchor']) . '" data-anchor="' . $e($it['anchor']) . '"' . ($person ? ' data-person="' . $e($person) . '"' : '') . (isset($orgOf[$it['anchor']]) ? ' data-org="' . $e($orgOf[$it['anchor']]) . '"' : '') . '>';
             $h3 = $stt['show_label'] ? SectionHelper::show($it) : $u['label'];
             $kindText = $it['type'] ?: $u['label'];
             echo '<div class="sectitle"><span class="sbar"></span>' . ($kindText !== $h3 ? '<span class="kind">' . Glossary::term($kindText) . '</span>' : '') . SectionHelper::flags($it) . '<h3>' . $e($h3) . '</h3>';
@@ -609,5 +614,6 @@ try { $artLaws = array_map(fn($l) => $l['aliases'], ArticleHelper::meetLaws($m))
     'gazette' => $isGZ ? ['vol' => $gzVol, 'pages' => $pageText, 'doc' => $g['doc_id']] : null,
     'videos' => $videos, 'clips' => $clipData, 'ivodLive' => $ivodLive,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;</script>
+<?php if (BudgetHelper::isBudgetDay($m, $day ?: $m->date)) { ?><script src="/static/js/budget.js?v=<?= filemtime(MINI_ENGINE_ROOT . '/static/js/budget.js') ?>" defer></script><?php } ?>
 <?php if ($artLaws) { ?><script src="/static/js/articles.js?v=<?= filemtime(MINI_ENGINE_ROOT . '/static/js/articles.js') ?>" defer></script><?php } ?>
 <?= $this->partial('common/footer') ?>

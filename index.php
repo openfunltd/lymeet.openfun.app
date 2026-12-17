@@ -25,8 +25,8 @@ MiniEngine::dispatch(function($uri) {
     if (preg_match('#^/meet/([^/]+)$#u', $path, $m)) {
         return ['meet', 'show', [$m[1]]];
     }
-    if (preg_match('#^/meet/([^/]+)/articles$#u', $path, $m)) {
-        return ['meet', 'articles', [$m[1]]];
+    if (preg_match('#^/meet/([^/]+)/(articles|budget)$#u', $path, $m)) {
+        return ['meet', $m[2], [$m[1]]];
     }
     if (preg_match('#^/meet/([^/]+)/speech/([^/]+)$#u', $path, $m)) {
         return ['meet', 'speech', [$m[1], $m[2]]];

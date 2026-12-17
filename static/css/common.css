@@ -690,3 +690,15 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
 .tparty .picon,.who .role .picon{width:14px;height:14px;object-fit:contain;vertical-align:-2px}
 .who .role .picon{margin-left:4px}
 .tparty i.picon,.who .role i.picon{display:inline-block;width:8px;height:8px;border-radius:50%;vertical-align:1px}
+/* 預算科目（static/js/budget.js）：樣式跟法條一樣，小視窗多一張金額表 */
+.bud{border:0;border-bottom:1px dotted currentColor;cursor:help;background:none;padding:0;font:inherit;color:inherit}
+.bud:hover,.bud:focus-visible{background:var(--warn-bg)}
+.bud-pop .bud-path{font-size:.78rem;color:var(--muted);margin-bottom:4px}
+.bud-pop .bud-amt{border-collapse:collapse;margin:6px 0;font-size:.88rem}
+.bud-pop .bud-amt th{text-align:left;font-weight:400;color:var(--muted);padding:2px 12px 2px 0;white-space:nowrap;vertical-align:top}
+.bud-pop .bud-amt td{padding:2px 0}
+.bud-pop .bud-sec{margin:10px 0 4px;font-size:.78rem;font-weight:600;color:var(--muted)}
+.bud-pop .bud-list{margin:0;padding-left:1.2em;font-size:.88rem}
+.bud-pop .bud-desc{font-size:.85rem;line-height:1.7}
+.bud-pop .bud-src{font-size:.75rem;margin-top:8px}
+.bud-pop .more{display:block;margin-top:4px;font-size:.82rem}
