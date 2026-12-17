@@ -552,19 +552,17 @@ class MeetHelper
     }
 
     /**
-     * 影片裡播過的投影片（試作）：ly.govapi.tw 的 IVOD 畫面分析發布在 lydata 的 slides.json，
-     * 回傳 [['from' => 影片秒數, 'to' => 影片秒數, 'url' => 原圖, 'thumb' => 縮圖, 'width' => 寬, 'height' => 高], ...]，
-     * 依 from 排序；還沒分析的影片回傳 []。
+     * ly.govapi.tw 的 IVOD 畫面分析發布在 lydata 的成品（ivod-frames/{影片}/{name}.json）；
      * 新影片分析完才會有檔案，沒有的話 30 分鐘後再試。
      */
-    public static function ivodSlides($ivod_id)
+    protected static function ivodFramesJson($ivod_id, $name, $desc)
     {
         $ivod_id = intval($ivod_id);
-        $file = sys_get_temp_dir() . "/lymeet-ivod-slides-v2-{$ivod_id}.json";
+        $file = sys_get_temp_dir() . "/lymeet-ivod-{$name}-v3-{$ivod_id}.json";
         if (file_exists($file) and filemtime($file) > time() - 1800) {
             return json_decode(file_get_contents($file), true) ?: [];
         }
-        $url = "https://lydata.ronny-s3.click/ivod-frames/{$ivod_id}/slides.json";
+        $url = "https://lydata.ronny-s3.click/ivod-frames/{$ivod_id}/{$name}.json";
         $curl = curl_init($url);
         curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5,
             CURLOPT_USERAGENT => 'lymeet.openfun.app (' . ($_SERVER['HTTP_HOST'] ?? 'cli') . ')']);
@@ -572,17 +570,56 @@ class MeetHelper
         $res = curl_exec($curl);
         $code = curl_getinfo($curl, CURLINFO_HTTP_CODE);
         curl_close($curl);
-        LYAPI::addLog($url, "影片 {$ivod_id} 的投影片", sprintf('%.2fs', microtime(true) - $start));
-        $json = $code == 200 ? json_decode($res, true) : null;
+        LYAPI::addLog($url, "影片 {$ivod_id} 的{$desc}", sprintf('%.2fs', microtime(true) - $start));
+        $json = $code == 200 ? (json_decode($res, true) ?: []) : [];
+        @file_put_contents($file, json_encode($json));
+        return $json;
+    }
+
+    /**
+     * 影片裡播過的投影片（試作）：slides.json，
+     * 回傳 [['from' => 影片秒數, 'to' => 影片秒數, 'url' => 原圖, 'thumb' => 縮圖, 'width' => 寬, 'height' => 高], ...]，
+     * 依 from 排序；還沒分析的影片回傳 []。
+     */
+    public static function ivodSlides($ivod_id)
+    {
         $out = [];
-        foreach ($json['slides'] ?? [] as $s) {
+        foreach (self::ivodFramesJson($ivod_id, 'slides', '投影片')['slides'] ?? [] as $s) {
             if (isset($s['from'], $s['url'])) {
                 $out[] = ['from' => intval($s['from']), 'to' => intval($s['to'] ?? $s['from']), 'url' => $s['url'],
                     'thumb' => $s['thumb'] ?? $s['url'], 'width' => intval($s['width'] ?? 0), 'height' => intval($s['height'] ?? 0)];
             }
         }
         usort($out, fn($a, $b) => $a['from'] <=> $b['from']);
-        @file_put_contents($file, json_encode($out));
+        return $out;
+    }
+
+    /**
+     * 影片裡的議場表決螢幕（院會記名表決的計票畫面）：votes.json，一次表決一筆，
+     * 回傳 [['from' => 影片秒數, 'to' => 影片秒數, '贊成' => N, '反對' => N, '棄權' => N,
+     *        'pages' => [['sec' => 影片秒數, 'url' => 原圖, 'thumb' => 縮圖, 'width' => 寬, 'height' => 高], ...]], ...]，依 from 排序。
+     * 票數是畫面分析依座位格顏色數的（院會-11-6-8 的 16 次跟公報相同），有公報時以公報為準。
+     */
+    public static function ivodVotes($ivod_id)
+    {
+        $out = [];
+        foreach (self::ivodFramesJson($ivod_id, 'votes', '表決螢幕')['votes'] ?? [] as $v) {
+            if (!isset($v['from']) or empty($v['pages'])) {
+                continue;
+            }
+            $pages = [];
+            foreach ($v['pages'] as $p) {
+                if (isset($p['url'])) {
+                    $pages[] = ['sec' => intval($p['sec'] ?? $v['to']), 'url' => $p['url'], 'thumb' => $p['thumb'] ?? $p['url'],
+                        'width' => intval($p['width'] ?? 0), 'height' => intval($p['height'] ?? 0)];
+                }
+            }
+            if ($pages) {
+                $out[] = ['from' => intval($v['from']), 'to' => intval($v['to'] ?? $v['from']), '贊成' => intval($v['贊成'] ?? 0),
+                    '反對' => intval($v['反對'] ?? 0), '棄權' => intval($v['棄權'] ?? 0), 'pages' => $pages];
+            }
+        }
+        usort($out, fn($a, $b) => $a['from'] <=> $b['from']);
         return $out;
     }
 

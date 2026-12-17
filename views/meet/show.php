@@ -26,6 +26,36 @@ $slideFig = function ($sl, $ivod) use ($e, $fullStart) {
     return '<figure class="vslide"><a class="gzimg vslideimg" href="' . $e($sl['url']) . '" target="_blank" rel="noopener" data-cap="' . $e($clock . ' 會議中播放的投影片') . '" title="放大看投影片"><img loading="lazy" src="' . $e($sl['thumb']) . '" width="' . $tw . '" height="' . $th . '" alt="會議中播放的投影片（' . $e($clock) . '）"></a>'
         . '<figcaption class="muted small"><span class="mono">' . $e($clock) . '</span> 會議中播放的投影片<button type="button" class="bplay" data-play="' . intval($sl['from']) . '" data-ivod="' . intval($ivod) . '" data-label="投影片" aria-label="從這張投影片播放影片" title="從這張投影片播放影片">▶</button></figcaption></figure>';
 };
+// 影片裡的議場表決螢幕（院會記名表決的計票畫面，ly.govapi.tw 的 IVOD 畫面分析）：公報版放進對應的表決結果卡片，
+// AI 修正版（還沒有公報）依影片秒數插一張只有票數和畫面的表決卡片
+$vidVotes = [];
+$videoVotes = function ($ivod) use (&$vidVotes) {
+    return $vidVotes[$ivod] ??= MeetHelper::ivodVotes($ivod);
+};
+$voteRow = function ($sv, $ivod) use ($fullStart) {
+    $clock = SiteHelper::clockAt($fullStart[$ivod] ?? null, $sv['to']) ?? SiteHelper::fmtSec($sv['to']);
+    return '<div class="speech rec vrow" data-t="' . intval($sv['from']) . '" data-ivod="' . intval($ivod) . '" data-est="0"><div class="who"><span class="vlabel">表決結果</span>'
+        . '<div class="btime mono" title="影片 ' . SiteHelper::fmtSec($sv['from']) . '">' . (SiteHelper::clockAt($fullStart[$ivod] ?? null, $sv['from']) ?? SiteHelper::fmtSec($sv['from']))
+        . '<button type="button" class="bplay" data-play="' . intval($sv['from']) . '" data-ivod="' . intval($ivod) . '" data-label="表決" aria-label="從這裡播放影片" title="從這裡播放影片">▶</button></div></div>'
+        . '<div class="tx">' . SiteHelper::videoVoteBlock($sv, $ivod, $clock) . '</div></div>';
+};
+// 公報的一次表決 → 影片裡同一次的表決螢幕：票數一樣、時間差 5 分鐘內最近的那一筆
+$matchVideoVote = function ($vote) use ($fullStart, $videoVotes) {
+    $ts = SiteHelper::rocTime($vote->表決時間 ?? '');
+    $r = $vote->表決結果 ?? null;
+    if (!$ts or !$r) return null;
+    $best = null;
+    foreach ($fullStart as $ivod => $start) {
+        $st = $start ? strtotime($start) : false;
+        if (!$st or abs($st - $ts) > 86400) continue;
+        foreach ($videoVotes($ivod) as $sv) {
+            if ($sv['贊成'] !== intval($r->贊成人數 ?? -1) or $sv['反對'] !== intval($r->反對人數 ?? -1) or $sv['棄權'] !== intval($r->棄權人數 ?? -1)) continue;
+            $d = abs($st + $sv['to'] - $ts);
+            if ($d <= 300 and (!$best or $d < $best[0])) $best = [$d, $sv, $ivod];
+        }
+    }
+    return $best ? SiteHelper::voteScreens($best[1], $best[2], SiteHelper::clockAt($fullStart[$best[2]], $best[1]['to'])) : '';
+};
 
 // 影片：全部用 Full；Clip 只拿「委員名稱＋起訖時間」當時間軸的標籤
 $videos = [];
@@ -391,6 +421,8 @@ if ($units) {
     $prevDoc = null;
     // 投影片（試作）：只有完整版影片有畫面分析；依影片秒數放在播出當下那則發言之後（下一則開始前）
     $gzSlides = []; $gzSlideAt = [];
+    // AI 修正版：表決螢幕跟投影片一樣依影片秒數插進去（公報版的放在表決結果卡片裡）
+    $gzVotes = []; $gzVoteAt = [];
     foreach ($gblocks as $bi => $b) {
         $sid = $b->發言編號;
         $st = $g['times'][$sid] ?? null;
@@ -399,6 +431,13 @@ if ($units) {
             if (!isset($gzSlides[$sv])) { $gzSlides[$sv] = MeetHelper::ivodSlides($sv); $gzSlideAt[$sv] = 0; }
             while (isset($gzSlides[$sv][$gzSlideAt[$sv]]) and $gzSlides[$sv][$gzSlideAt[$sv]]['from'] < $st['start']) {
                 echo $slideFig($gzSlides[$sv][$gzSlideAt[$sv]++], $sv);
+            }
+            if ($aiv) {
+                if (!isset($gzVotes[$sv])) { $gzVotes[$sv] = $videoVotes($sv); $gzVoteAt[$sv] = 0; }
+                while (isset($gzVotes[$sv][$gzVoteAt[$sv]]) and $gzVotes[$sv][$gzVoteAt[$sv]]['from'] < $st['start']) {
+                    if ($readOpen) { echo '</div></details>'; $readOpen = false; }
+                    echo $voteRow($gzVotes[$sv][$gzVoteAt[$sv]++], $sv);
+                }
             }
         }
         $docChange = ($wholeMeet and count($g['docs']) > 1 and $b->文件編號 !== $prevDoc);
@@ -512,7 +551,7 @@ if ($units) {
                 $vlinks[$vcm[1]] = $pc + ['pos' => $vpos];
             }
             uasort($vlinks, fn($x, $y) => $x['pos'] - $y['pos']);
-          ?><div class="tx"><?= SiteHelper::voteBlock($vote, $parties, $vserv, $vres, array_values($vlinks)) ?></div>
+          ?><div class="tx"><?= SiteHelper::voteBlock($vote, $parties, $vserv, $vres, array_values($vlinks), $matchVideoVote($vote)) ?></div>
           <?php } elseif ($props) { ?><div class="tx"><?= $props ?><?= $imgs ?></div>
           <?php } elseif ($lazy) { ?><details class="tx long"><summary><?= $e(mb_substr(preg_replace('#\s+#u', ' ', $text), 0, 120)) ?>…<span class="muted">（<?= mb_strlen($text) ?> 字，展開）</span></summary><div class="lazybody muted" data-src="<?= $e($lazyUrl) ?>">載入中…</div><?= $read ? '' : $imgs ?></details>
           <?php } elseif ($textLong) { ?><details class="tx long"><summary><?= $e(mb_substr(preg_replace('#\s+#u', ' ', $text), 0, 120)) ?>…<span class="muted">（<?= mb_strlen($text) ?> 字，展開）</span></summary><?= nl2br($e($text)) ?><?= $read ? '' : $imgs ?></details>
@@ -530,6 +569,7 @@ if ($units) {
     <?php } ?>
     <?php if ($readOpen) { echo '</div></details>'; } ?>
     <?php foreach ($gzSlides as $sv => $sls) { while (isset($sls[$gzSlideAt[$sv]])) { echo $slideFig($sls[$gzSlideAt[$sv]++], $sv); } } ?>
+    <?php foreach ($gzVotes as $sv => $svs) { while (isset($svs[$gzVoteAt[$sv]])) { echo $voteRow($svs[$gzVoteAt[$sv]++], $sv); } } ?>
     <?php if ($open) { echo '</div>'; } ?>
 
     <?php } elseif ($isAI) { $iv = intval($this->ai_ivod->IVOD_ID); ?>

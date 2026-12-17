@@ -681,3 +681,7 @@ body.loading #app::after{content:"資料載入中…";display:block;color:var(--
 .vslide a.gzimg{display:inline-block}
 .vslide img{display:block;width:240px;max-width:100%;height:auto;border:1px solid var(--line);border-radius:4px;background:var(--line)}
 .vslide figcaption{display:flex;align-items:center;gap:6px;margin-top:2px}
+/* 影片裡的議場表決螢幕（IVOD 畫面分析）：公報表決卡片底下、AI 修正版的表決卡片 */
+.vscreens{margin:4px 0 0;white-space:normal}
+.vscreens .gzimg img{width:240px;max-width:100%;background:#000;border-color:var(--line)}
+.vcounts{flex-direction:row;flex-wrap:wrap;gap:16px}

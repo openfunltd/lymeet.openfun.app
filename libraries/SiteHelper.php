@@ -444,7 +444,7 @@ class SiteHelper
      * 公報記名表決的結構化區塊：議題、型態與時間、贊成／反對／棄權各列名單（照公報順序，名字前放黨徽；不用顏色區分選項，免得被讀成政黨陣營色）
      * $v 來自 LYAPI /votes；$parties 姓名 → 政黨全名
      */
-    public static function voteBlock($v, array $parties, array $serving = [], $result = null, array $props = [])
+    public static function voteBlock($v, array $parties, array $serving = [], $result = null, array $props = [], $screens = '')
     {
         $e = [self::class, 'e'];
         $sq = fn($x) => trim(preg_replace('#[\s　]+#u', ' ', (string)$x));
@@ -488,7 +488,55 @@ class SiteHelper
             }
             $h .= '</div>';
         }
-        return $h . '</div></div>';
+        return $h . '</div>' . $screens . '</div>';
+    }
+
+    /** 公報的表決時間（「中華民國115年11月20日 下午3時26分30秒」）→ unix time；看不懂回傳 null */
+    public static function rocTime($s)
+    {
+        if (!preg_match('#(\d+)年(\d+)月(\d+)日\s*(上午|下午|中午)?\s*(\d+)時(\d+)分(?:(\d+)秒)?#u', (string)$s, $m)) {
+            return null;
+        }
+        $h = intval($m[5]);
+        if ($m[4] === '下午' and $h < 12) {
+            $h += 12;
+        }
+        return strtotime(sprintf('%04d-%02d-%02d %02d:%02d:%02d +08:00', intval($m[1]) + 1911, $m[2], $m[3], $h, $m[6], intval($m[7] ?? 0)));
+    }
+
+    /**
+     * 議場表決螢幕的畫面（ly.govapi.tw 的 IVOD 畫面分析，MeetHelper::ivodVotes 的一筆）：縮圖一排，
+     * 點了用公報附圖的放大檢視（←→ 切換第一頁、第二頁）
+     */
+    public static function voteScreens(array $sv, $ivod, $clock)
+    {
+        $e = [self::class, 'e'];
+        $n = count($sv['pages']);
+        $h = '<figure class="vscreens"><div class="gzimgrow">';
+        foreach ($sv['pages'] as $i => $p) {
+            $cap = '約 ' . $clock . ' 議場表決螢幕' . ($n > 1 ? '（第 ' . ($i + 1) . ' 頁）' : '');
+            $th = ($p['width'] and $p['height']) ? intval(round($p['height'] * 240 / $p['width'])) : 135;
+            $h .= '<a class="gzimg" href="' . $e($p['url']) . '" target="_blank" rel="noopener" data-cap="' . $e($cap) . '" title="放大看表決螢幕"><img loading="lazy" src="' . $e($p['thumb']) . '" width="240" height="' . $th . '" alt="' . $e($cap) . '"></a>';
+        }
+        return $h . '</div></figure>';
+    }
+
+    /**
+     * 還沒有公報時（AI 版本）的表決卡片：只有影片裡議場表決螢幕的票數和畫面。
+     * 票數是畫面分析依座位格顏色數的，議題和每位委員投什麼看畫面，公報出版後以公報為準
+     */
+    public static function videoVoteBlock(array $sv, $ivod, $clock)
+    {
+        $e = [self::class, 'e'];
+        $h = '<div class="vote">';
+        $h .= '<div class="vtopic">議場表決螢幕</div>';
+        $h .= '<div class="vmeta muted small">約 ' . $e($clock) . '・投票 ' . ($sv['贊成'] + $sv['反對'] + $sv['棄權']) . ' 人</div>';
+        $h .= '<div class="vopts vcounts">';
+        foreach (['贊成', '反對', '棄權'] as $k) {
+            $h .= '<div class="vopt"><div class="vk">' . $k . ' ' . intval($sv[$k]) . ' 人</div></div>';
+        }
+        $h .= '</div><div class="muted small">票數依影片中議場表決螢幕的座位顏色計算，表決議題和每位委員的投票請看畫面；公報出版後以公報為準。</div>';
+        return $h . self::voteScreens($sv, $ivod, $clock) . '</div>';
     }
 
     /** 資料狀態標籤（一筆會議只有這一個標籤） */
