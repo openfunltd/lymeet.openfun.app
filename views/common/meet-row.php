@@ -7,7 +7,9 @@ $m = $this->meet;
 $q = $this->q ?? '';
 $date = $this->date ?? $m->date;
 $show_date = $this->show_date ?? true;
-$href = '/meet/' . rawurlencode($m->id) . (($this->focus ?? '') ? '#' . $this->focus : '');
+// 好幾天的會議列在其中一天（首頁、會議列表依日期分組）：帶 ?date= 直接開那一天（會議頁預設開第一天）
+$href = '/meet/' . rawurlencode($m->id) . ((count($m->dates ?? []) > 1 and in_array($date, $m->dates) and $date !== $m->date) ? '?date=' . rawurlencode($date) : '')
+    . (($this->focus ?? '') ? '#' . $this->focus : '');
 $same = preg_replace('#\s#u', '', $m->subject) === preg_replace('#\s#u', '', $m->title);
 $snip = $this->snippet ?? null;
 if (is_null($snip) and !$same and $m->subject !== '') {
