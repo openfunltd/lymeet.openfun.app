@@ -157,13 +157,17 @@
   }
   function seek(ivodId, offset, autoplay) {
     var v = videoById(ivodId); if (!v || !player) return;
+    var want = autoplay !== false;
     var go = function () {
-      var doSeek = function () { player.currentTime = Math.max(0, Number(offset)); if (autoplay !== false) player.play().catch(function () {}); };
+      var doSeek = function () { player.currentTime = Math.max(0, Number(offset)); if (want && player.paused) player.play().catch(function () {}); };
       if (player.readyState >= 1) doSeek(); else player.addEventListener('loadedmetadata', doSeek, { once: true });
     };
     var same = current && current.id === v.id;
     attach(v, go);
     if (same) go();
+    // 播放器是 preload="none"：原生 HLS（Safari、新版 Chrome）沒呼叫 play() 就不會載入，loadedmetadata 永遠等不到，
+    // 要使用者再按一次影片的播放；Safari 也要在點擊當下呼叫 play() 才算使用者允許有聲播放。所以點擊當下先 play()，載入後 doSeek 再跳到那一秒
+    if (want && player.src && player.paused) player.play().catch(function () {});
   }
   function play(offset, ivod, anchor, label) {
     vshut = false; document.body.classList.remove('vshut');
