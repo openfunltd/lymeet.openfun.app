@@ -43,11 +43,11 @@
                  if (isset($seen[$key])) { continue; }
                  $seen[$key] = true;
                  if ($n ++ >= 2) { break; }
-                 $extra .= '<div class="quote"><b>' . $this->escape(SearchHelper::whoLabel($h)) . '</b>' . (($h->段落 ?? '') ? '（' . $this->escape(mb_substr($h->段落, 0, 20)) . '）' : '') . '：' . SearchHelper::highlightHtml($h) . ' <a class="linkish small" href="/meet/' . rawurlencode($m->id) . '?doc=' . rawurlencode($h->文件編號) . '#' . $this->escape($h->發言編號) . '">看這段 →</a></div>';
+                 $extra .= '<div class="quote">' . SearchHelper::sourceBadge($h) . '<b>' . $this->escape(SearchHelper::whoLabel($h)) . '</b>' . (($h->段落 ?? '') ? '（' . $this->escape(mb_substr($h->段落, 0, 20)) . '）' : '') . '：' . SearchHelper::highlightHtml($h) . ' <a class="linkish small" href="' . $this->escape(SearchHelper::speechUrl($m->id, $h)) . '">看這段 →</a></div>';
              }
              if (count($g['hits']) > 2) {
                  $h = $g['hits'][2];
-                 $extra .= '<a class="linkish small" href="/meet/' . rawurlencode($m->id) . '?doc=' . rawurlencode($h->文件編號) . '#' . $this->escape($h->發言編號) . '">還有 ' . (count($g['hits']) - 2) . ' 段 →</a>';
+                 $extra .= '<a class="linkish small" href="' . $this->escape(SearchHelper::speechUrl($m->id, $h)) . '">還有 ' . (count($g['hits']) - 2) . ' 段 →</a>';
              }
          } else {
              foreach (array_slice($g['docs'], 0, 3) as $f) {

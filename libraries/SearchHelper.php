@@ -125,7 +125,8 @@ class SearchHelper
         $r->more_meets = intval($res->total ?? 0) > 200;
 
         // 發言：場數用 agg（最多 100 個 bucket）
-        $qs = LYAPI::qs(['q' => '"' . $q . '"', '區塊種類' => '發言', 'limit' => 0, 'agg' => '會議代碼']);
+        // 包含AI：還沒有公報的會議日也搜 AI 逐字稿（同一場同一天只會有公報或 AI 版其中一種）
+        $qs = LYAPI::qs(['q' => '"' . $q . '"', '區塊種類' => '發言', '包含AI' => 1, 'limit' => 0, 'agg' => '會議代碼']);
         $agg = LYAPI::speeches($qs, "發言提到「{$q}」的會議數");
         $r->unavailable = is_null($agg);
         $speech_meets = count($agg->aggs[0]->buckets ?? []);
@@ -148,10 +149,11 @@ class SearchHelper
             $qs = LYAPI::qs([
                 'q' => '"' . $q . '"',
                 '區塊種類' => '發言',
+                '包含AI' => 1,
                 'limit' => self::PAGE_SIZE,
                 'page' => $r->page,
                 'sort' => '日期>',
-                'output_fields' => ['發言編號', '文件編號', '會議代碼', '會議種類', '日期', '發言者', '發言者身分', '發言者職稱', '內文', '發言時間', '影片', '段落', '質詢輪次委員'],
+                'output_fields' => ['發言編號', '文件編號', '會議代碼', '會議種類', '日期', '發言者', '發言者身分', '發言者職稱', '內文', '發言時間', '影片', '段落', '質詢輪次委員', '來源', 'AI版本'],
             ]);
             $res = LYAPI::speeches($qs, "搜尋發言「{$q}」第 {$r->page} 頁");
             $r->total_page = intval($res->total_page ?? 1);
@@ -205,6 +207,34 @@ class SearchHelper
         }
         unset($g);
         return array_values($groups);
+    }
+
+    /**
+     * 搜尋結果「看這段」的連結：公報 → 那份公報文件；AI 修正 → 那個版本的那一天；AI 轉錄 → AI 轉錄稿的那支影片
+     */
+    public static function speechUrl($meet_id, $speech)
+    {
+        $base = '/meet/' . rawurlencode($meet_id);
+        $anchor = '#' . rawurlencode((string)($speech->發言編號 ?? ''));
+        $src = $speech->來源 ?? '公報';
+        if ($src === 'AI修正') {
+            return $base . '?ver=' . rawurlencode($speech->AI版本 ?? '') . '&date=' . rawurlencode($speech->日期 ?? '') . $anchor;
+        }
+        if ($src === 'AI轉錄') {
+            return $base . '?view=ai&date=' . rawurlencode($speech->日期 ?? '') . '&ivod=' . intval($speech->影片->IVOD_ID ?? 0) . $anchor;
+        }
+        return $base . '?doc=' . rawurlencode($speech->文件編號 ?? '') . $anchor;
+    }
+
+    /** AI 版的標記（公報不標） */
+    public static function sourceBadge($speech)
+    {
+        $src = $speech->來源 ?? '公報';
+        if ($src === '公報') {
+            return '';
+        }
+        $label = $src === 'AI修正' ? 'AI 修正版' : 'AI 轉錄稿';
+        return '<span class="aibadge" title="還沒有公報，這段是影片的 AI 逐字稿，可能有聽錯字或認錯發言者">' . $label . '</span> ';
     }
 
     /** highlight 片段：先 escape 再把 <em> 還原成 <mark> */

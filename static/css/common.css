@@ -115,6 +115,7 @@ body:not([data-era="ad"]) .era-ad,body[data-era="ad"] .era-roc{display:none}
 .item .title{font-size:1.25rem;font-weight:700}
 .item .snip,.item .quote{color:var(--muted);font-size:1rem;overflow-wrap:anywhere}
 .item .quote{margin-top:4px}
+.item .quote .aibadge{display:inline-block;font-size:.8rem;line-height:1.3;padding:0 5px;margin-right:4px;border:1px solid var(--line-strong);border-radius:3px;color:var(--ink);background:var(--fill);vertical-align:1px}
 .agenda{font-size:.84rem;color:var(--muted);margin-top:2px}
 .agenda .stage{color:var(--ink);border-bottom:1px dotted var(--muted);cursor:help}
 .more{margin-top:8px}
