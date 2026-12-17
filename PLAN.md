@@ -48,6 +48,7 @@ views/common/        header（頁首＋跑馬燈）、footer、meet-row（共用
 ## 給 AI agent 的說明檔
 
 - `skill.md`、`llms.txt`（根目錄）由 `index.php` 讀檔原樣輸出（`text/markdown`，不經 controller），告訴機器人本站沒有自己的資料、每頁背後用了哪些 API、金鑰去歐噴資料庫拿。頁面改了 API 呼叫，skill.md 第 3、4 段要同步改。
+- `knowledge.md`（根目錄，同樣原樣輸出）：本站的流程與判斷知識，給 AI 回答概念題用。歐噴資料庫的 MCP 會把 LYAPI 的 knowledge.md 串在前面一起給 AI，所以這份不重講資料與欄位，只寫制度流程、名詞、本站判斷規則的理由與限制。流程或判斷規則改了（skill.md 第 5 段、頁面組合方式）要同步改；引用法條要對照全國法規資料庫原文，不自創詞。
 
 ## 資料怎麼來（對應 LYAPI）
 
