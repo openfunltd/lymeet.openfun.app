@@ -80,7 +80,16 @@
       if (!shown && list.children.length) { if (!em) { em = document.createElement('p'); em.className = 'muted fempty'; em.textContent = list.dataset.group ? '這一區沒有符合條件的會議。' : '沒有符合條件的會議。請放寬篩選條件。'; list.after(em); } }
       else if (em) em.remove();
     });
+    if (bar.dataset.urlsync) syncFilterUrl(t, fk, fms);
   }
+  // 篩選條件寫進網址（重新整理、分享、翻到更早的會議都保留）
+  function syncFilterUrl(t, fk, fms) {
+    var setp = function (u) { [['ft', t], ['fk', t ? fk : ''], ['fm', fms.join(',')]].forEach(function (kv) { if (kv[1]) u.searchParams.set(kv[0], kv[1]); else u.searchParams.delete(kv[0]); }); return u; };
+    var cur = setp(new URL(location.href));
+    if (cur.href !== location.href) history.replaceState(history.state, '', cur.pathname + cur.search + cur.hash);
+    $$('a[data-keepfilter]').forEach(function (a) { var u = setp(new URL(a.getAttribute('href'), location.href)); a.setAttribute('href', u.pathname + u.search); });
+  }
+  $$('[data-filter][data-urlsync]').forEach(function (bar) { if ($('[data-ft][aria-pressed="true"]:not([data-ft=""]),[data-fm][aria-pressed="true"]', bar)) applyFilter(bar.dataset.filter); });
   $$('.list').forEach(markDates);
 
   /* ---------- 列表頁（立委、法律、部會）的輸入篩選與黨籍分組 ---------- */
