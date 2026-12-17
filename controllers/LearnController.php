@@ -10,6 +10,14 @@ class LearnController extends MiniEngine_Controller
         $this->view->description = '法案三讀通過、總統公布後，才成為法律。';
     }
 
+    /** /learn/mcp 使用 AI MCP */
+    public function mcpAction()
+    {
+        $this->view->nav = 'learn';
+        $this->view->title = '使用 AI MCP';
+        $this->view->description = '把歐噴資料庫 MCP 接進 Claude、ChatGPT、Gemini，用 AI 查本站的會議、發言與逐字稿。';
+    }
+
     /** /about 關於資料 */
     public function aboutAction()
     {

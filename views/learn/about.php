@@ -1,7 +1,7 @@
 <?php $t = fn($x, $c = '') => Glossary::term($x, $c); ?>
 <?= $this->partial('common/header') ?>
 <div class="stack docpage" style="max-width:760px">
-  <div class="doctabs" role="tablist"><a href="/learn" role="tab" aria-selected="false">立法院怎麼運作</a><a class="on" href="/about" role="tab" aria-selected="true">關於資料</a></div>
+  <div class="doctabs" role="tablist"><a href="/learn" role="tab" aria-selected="false">立法院怎麼運作</a><a href="/learn/mcp" role="tab" aria-selected="false">使用 AI MCP</a><a class="on" href="/about" role="tab" aria-selected="true">關於資料</a></div>
   <div class="stack" style="gap:8px"><h1>關於資料</h1><p class="muted">本站逐字稿的來源、版本與標示。</p></div>
   <section class="panel stack" style="gap:8px" id="about-version"><h2>AI 轉錄稿與公報定稿</h2>
    <p><span class="status ai">AI 轉錄稿</span> 影片上架後由 AI 轉錄，可能有錯字、認錯人或漏段。可以分享連結和影片片段。</p>
