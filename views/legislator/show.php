@@ -38,11 +38,12 @@
       $pick = $hits;
       usort($pick, fn($a, $b) => mb_strlen($b->內文 ?? '') <=> mb_strlen($a->內文 ?? ''));
       $pick = array_slice($pick, 0, 3);
-      usort($pick, fn($a, $b) => strcmp($a->發言編號 ?? '', $b->發言編號 ?? ''));
-      $speechHref = fn($h) => '/meet/' . rawurlencode($m->id) . '?doc=' . rawurlencode($h->文件編號) . '#' . rawurlencode($h->發言編號);
+      // 照發言順序（AI 版的發言編號是 ai-{影片}-{秒數}，不能直接比字串）
+      usort($pick, fn($a, $b) => [$a->日期 ?? '', $a->文件編號 ?? '', intval($a->順序 ?? 0)] <=> [$b->日期 ?? '', $b->文件編號 ?? '', intval($b->順序 ?? 0)]);
+      $speechHref = fn($h) => SearchHelper::speechUrl($m->id, $h);   // 公報 → 那份文件；AI 修正版／AI 轉錄稿 → 那個版本的那一天
       $extra = '';
       foreach ($pick as $h) {
-          $extra .= '<div class="quote"><a class="linkish" href="' . $this->escape($speechHref($h)) . '">' . ($this->q !== '' ? SearchHelper::highlightHtml($h, 1) : $this->escape(SiteHelper::snippet($h->內文 ?? '', '', 25))) . '</a></div>';   // snippet 的長度參數是一半（取前 2n 字）
+          $extra .= '<div class="quote">' . SearchHelper::sourceBadge($h) . '<a class="linkish" href="' . $this->escape($speechHref($h)) . '">' . ($this->q !== '' ? SearchHelper::highlightHtml($h, 1) : $this->escape(SiteHelper::snippet($h->內文 ?? '', '', 25))) . '</a></div>';   // snippet 的長度參數是一半（取前 2n 字）
       }
       if (count($hits) > count($pick)) {
           $extra .= '<div><a class="linkish small" href="' . $this->escape($speechHref($first)) . '">看更多（這場共 ' . count($hits) . ' 段發言）→</a></div>';
@@ -58,7 +59,7 @@
           $extra .= '</div>';
       }
     ?>
-      <?= $this->partial('common/meet-row', ['meet' => $m, 'q' => $this->q, 'snippet' => $extra, 'agenda' => '', 'focus' => $first->發言編號 ?? '']) ?>
+      <?= $this->partial('common/meet-row', ['meet' => $m, 'q' => $this->q, 'snippet' => $extra, 'agenda' => '', 'focus' => (($first->來源 ?? '公報') === '公報') ? ($first->發言編號 ?? '') : '']) /* AI 版的錨點要帶版本和日期才找得到，會議標題就只連到會議 */ ?>
     <?php } ?>
     </div>
     <?php if ($r->before or $r->next_before) { ?>

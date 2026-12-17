@@ -344,6 +344,7 @@ class LegislatorHelper
             '發言者' => $name,
             '發言者身分' => $role,   // 委員：以委員身分發言；主席：擔任主席（公報記的主席發言者）
             '區塊種類' => '發言',
+            '包含AI' => 1,           // 還沒有公報的會議日用 AI 逐字稿（AI 修正版優先，同一場同一天只會有其中一種）
             'q' => $q !== '' ? '"' . trim($q, '"') . '"' : null,
             'sort' => '日期>',
         ];
@@ -382,7 +383,7 @@ class LegislatorHelper
         $all = [];
         for ($pg = 1; $pg <= 5; $pg ++) {
             $res = LYAPI::speeches(LYAPI::qs($base + ['日期:' => "{$low},{$top}", 'limit' => 1000, 'page' => $pg,
-                'output_fields' => ['發言編號', '文件編號', '會議代碼', '會議種類', '日期', '發言者', '發言者身分', '內文', '發言時間', '影片', '順序', '段落', '質詢輪次委員']]), $what);
+                'output_fields' => ['發言編號', '文件編號', '會議代碼', '會議種類', '日期', '發言者', '發言者身分', '內文', '發言時間', '影片', '順序', '段落', '質詢輪次委員', '來源', 'AI版本']]), $what);
             if (is_null($res)) {
                 $out->unavailable = true;
                 return $out;
@@ -402,7 +403,7 @@ class LegislatorHelper
     /** 發言過的會議數（agg 最多 100 個 bucket，超過就寫 100+） */
     public static function meetCount($name)
     {
-        $qs = LYAPI::qs(['發言者' => $name, '發言者身分' => '委員', '區塊種類' => '發言', 'limit' => 0, 'agg' => '會議代碼']);
+        $qs = LYAPI::qs(['發言者' => $name, '發言者身分' => '委員', '區塊種類' => '發言', '包含AI' => 1, 'limit' => 0, 'agg' => '會議代碼']);
         $res = LYAPI::speeches($qs, "{$name} 發言過的會議數");
         if (is_null($res)) {
             return [null, null];
