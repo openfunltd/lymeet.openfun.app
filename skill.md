@@ -114,14 +114,33 @@
 - **立委列表顯示發言段數**（公報發言索引），不是會議場數；法律列表顯示議案數。
 - **立委的黨籍**用該屆立法院資料記的黨籍；屆中換黨的顯示屆末的黨籍；委員會取該屆最後一個會期。
 
-## 6. 引用本站
+## 6. 附上本站連結讓使用者查證
 
-- 一場會議：`https://lymeet.openfun.app/meet/{會議代碼}`
-- 會議裡的一份公報文件：`https://lymeet.openfun.app/meet/{會議代碼}?doc={文件編號}`
-- 立委：`https://lymeet.openfun.app/legislator/{姓名}`
-- 法律的修法進度：`https://lymeet.openfun.app/law/{法律編號}`
-- 部會：`https://lymeet.openfun.app/dept/{機關名稱}`
-- 公報定稿可以引用；AI 轉錄稿只能分享連結、下載影片。
+用 API 回答使用者之後，請附上本站對應頁面的網址，讓使用者用瀏覽器打開，親眼看到完整的會議紀錄並對照影片、確認回答沒有出錯（包括 AI 自己的誤讀或幻覺）。這些網址是給人看的，AI 自己取資料仍請呼叫 API，不要抓本站網頁。
+
+組網址的原則：
+
+- 網址裡的參數一律用**這次 API 實際回傳的值**（會議代碼、發言編號、IVOD_ID、姓名），不要憑記憶或猜測組；查不到值就不附連結。
+- 中文要做網址編碼。
+- 引用某一段話時，盡量連到**那一段**（下表的 `#` 錨點）：頁面會捲到那段、標亮，影片也會停在那一段，使用者可以直接聽原音確認。
+- 回答涉及幾個重點就附幾個連結，每個連結說明打開會看到什麼。
+
+| 回答的內容 | 給使用者的網址 | 參數來自 |
+|---|---|---|
+| 一場會議 | `https://lymeet.openfun.app/meet/{會議代碼}` | `/meets` 的 `會議代碼` |
+| 公報裡的某一段發言（影片跳到那段） | `https://lymeet.openfun.app/meet/{會議代碼}#{發言編號}` | `/speeches` 的 `會議代碼`、`發言編號` |
+| 公報裡的某一份文件 | `https://lymeet.openfun.app/meet/{會議代碼}?doc={文件編號}` | `/speeches` 的 `文件編號` |
+| AI 轉錄稿的某個時間點（還沒有公報的會議） | `https://lymeet.openfun.app/meet/{會議代碼}#ai-{IVOD_ID}-{秒數}` | Full 影片的 `IVOD_ID`，秒數是從影片開頭算起的整數秒；頁面會找那支影片中不晚於該秒的段落 |
+| 一場會議裡的某支 Full 影片 | `https://lymeet.openfun.app/meet/{會議代碼}?ivod={IVOD_ID}` | `/ivods` 的 `IVOD_ID` |
+| 跨多天會議的某一天 | `https://lymeet.openfun.app/meet/{會議代碼}?date={YYYY-MM-DD}` | 會議的 `日期` |
+| 長附件、長宣讀內容全文 | `https://lymeet.openfun.app/meet/{會議代碼}/speech/{發言編號}` | `發言編號` |
+| 某位立委的發言 | `https://lymeet.openfun.app/legislator/{姓名}` | `/legislators` 的 `委員姓名` |
+| 某位立委談某個主題的發言 | `https://lymeet.openfun.app/legislator/{姓名}?q={詞}` | 同上 |
+| 某部法律的修法進度與相關會議 | `https://lymeet.openfun.app/law/{法律編號}` | `法律編號` |
+| 邀請某機關列席的會議 | `https://lymeet.openfun.app/dept/{機關名稱}` | 會議的 `機關` |
+| 搜尋發言 | `https://lymeet.openfun.app/search?q={詞}&tab=speech` | — |
+
+公報定稿可以引用；AI 轉錄稿只能分享連結、回看影片，不要當作某人的原話引用。法律條文、對照表的細節請改附 lawtrace.tw 的網址（見該站 skill.md）。
 
 ## 7. 授權與聯絡
 
