@@ -46,6 +46,10 @@ MiniEngine::dispatch(function($uri) {
     if (preg_match('#^/law/([^/]+)$#u', $path, $m)) {
         return ['law', 'show', [$m[1]]];
     }
+    // 分享短網址：/s/{IVOD_ID}/{影片秒數}（AI 轉錄稿的一段，對應錨點 #ai-{IVOD_ID}-{秒數}）
+    if (preg_match('#^/s/(\d+)/(\d+(?:-\d+)?)$#', $path, $m)) {
+        return ['meet', 'share', [$m[1], $m[2]]];
+    }
     if ($path == '/depts') {
         return ['dept', 'index'];
     }

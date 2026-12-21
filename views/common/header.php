@@ -19,9 +19,17 @@ if (isset($this->today_meets)) {
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title><?= $this->escape($title) ?></title>
   <meta name="description" content="<?= $this->escape($this->description ?? '不用等公報，用 AI 轉錄稿對照影片看會議。') ?>">
+  <?php $og_url = $this->share_url ?? (SiteHelper::origin() . strtok($_SERVER['REQUEST_URI'] ?? '/', '#')); ?>
   <meta property="og:type" content="website">
-  <meta property="og:title" content="<?= $this->escape($title) ?>">
-  <meta property="og:description" content="<?= $this->escape($this->description ?? '') ?>">
+  <meta property="og:site_name" content="<?= $this->escape($site) ?>">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:url" content="<?= $this->escape($og_url) ?>">
+  <meta property="og:title" content="<?= $this->escape($this->og_title ?? $title) ?>">
+  <meta property="og:description" content="<?= $this->escape($this->og_description ?? $this->description ?? '不用等公報，用 AI 轉錄稿對照影片看會議。') ?>">
+  <meta property="og:image" content="<?= SiteHelper::origin() ?>/static/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

@@ -249,7 +249,9 @@
     var isAI = MEET.version === 'ai';
     var gz = MEET.gazette;
     var ver = isAI ? 'AI 轉錄稿（電腦自動產生，可能有誤，請以原音核對）' : '公報定稿' + (gz && gz.vol ? '（' + gz.vol + (gz.pages ? '，這段所在文件的第 ' + gz.pages + ' 頁' : '') + '）' : '');
-    var url = location.origin + '/meet/' + encodeURIComponent(MEET.id) + (isAI ? '?from=ai' + (MEET.day ? '&date=' + MEET.day : '') : (gz && gz.doc ? '?doc=' + encodeURIComponent(gz.doc) : '')) + '#' + key;
+    /* AI 轉錄稿的段落（#ai-{影片}-{秒數}）用短網址 /s/{影片}/{秒數}：網址短、沒有中文編碼，伺服器也看得到是哪一段（預覽卡片用） */
+    var am = isAI && /^ai-(\d+)-(\d+(?:-\d+)?)$/.exec(key);
+    var url = am ? location.origin + '/s/' + am[1] + '/' + am[2] : location.origin + '/meet/' + encodeURIComponent(MEET.id) + (isAI ? '?from=ai' + (MEET.day ? '&date=' + MEET.day : '') : (gz && gz.doc ? '?doc=' + encodeURIComponent(gz.doc) : '')) + '#' + key;
     var vt = b.t; var qs = from != null ? from : vt; var bv = videoById(b.ivod);
     var vday = MEET.day || (MEET.dates && MEET.dates[0]) || MEET.date;
     var cite = '「' + text + '」\n—— ' + b.who + '，' + MEET.title + '，' + String(vday).replace(/-/g, '/') + '\n版本：' + ver + '\n' + (vt != null ? '時間：' + (isAI ? '' : '約 ') + '這段發言從 ' + clk(vt, bv) + ' 開始' + (isAI ? '' : '（公報版的時間是估計值）') + '\n' : '') + '連結：' + url;

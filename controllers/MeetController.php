@@ -49,6 +49,76 @@ class MeetController extends MiniEngine_Controller
         $this->view->title = '會議';
     }
 
+    /**
+     * 分享短網址 /s/{IVOD_ID}/{影片秒數}：用 LYAPI 查影片屬於哪場會議、哪一天，直接顯示那場會議頁（AI 轉錄稿、那一天），
+     * 前端再補上 #ai-{IVOD_ID}-{秒數} 捲到那一段；預覽卡片（og）放這一段的發言者和內容。不需要短網址對照表。
+     */
+    public function shareAction($ivod_id, $sec)
+    {
+        $ivod_id = intval($ivod_id);
+        try {
+            $ivod = MeetHelper::getIvod($ivod_id);
+        } catch (LYAPI_NotFound $e) {
+            $ivod = null;
+        }
+        $meet_id = $ivod->會議資料->會議代碼 ?? null;
+        if (!$meet_id) {
+            $this->view->what = '段落';
+            $this->view->title = '找不到這個段落';
+            http_response_code(404);
+            return $this->renderNotFound();
+        }
+        $_GET['from'] = 'ai';
+        $_GET['date'] = $ivod->日期 ?? '';
+        $_GET['ivod'] = $ivod_id;
+        $ret = $this->showAction($meet_id);
+        if (!isset($this->view->meet) or http_response_code() === 404) {
+            return $ret;
+        }
+        $anchor = "ai-{$ivod_id}-{$sec}";
+        $this->view->share_anchor = $anchor;
+        $this->view->share_url = SiteHelper::origin() . "/s/{$ivod_id}/{$sec}";
+        [$who, $text] = self::shareSpeech($anchor);
+        $m = $this->view->meet;
+        $when = SiteHelper::rocYmd($ivod->日期 ?? $m->date);
+        if ($text !== '') {
+            $this->view->og_title = ($who !== '' ? "{$who}｜" : '') . "{$m->title}（{$when}）";
+            $gz = ($this->view->view_mode === 'gazette' && !$this->view->ai_version);
+            $this->view->og_description = '「' . mb_substr($text, 0, 100) . (mb_strlen($text) > 100 ? '……' : '') . '」'
+                . ($gz ? '' : '（AI 轉錄稿，可能有錯字或認錯人，請以影片核對）');
+        }
+        return $this->draw('meet/show');
+    }
+
+    /** 分享的那一段：[發言者, 內容]；那一秒不是段首（重新切分過）就取同一支影片、不晚於那一秒的最後一段 */
+    protected function shareSpeech($anchor)
+    {
+        if (!preg_match('#^ai-(\d+)-(\d+)#', $anchor, $am)) {
+            return ['', ''];
+        }
+        $cands = [];
+        foreach ((array)($this->view->gazette['blocks'] ?? []) as $b) {
+            $cands[] = [$b->發言編號 ?? '', $b->發言者 ?? '', (string)($b->內文 ?? '')];
+        }
+        foreach ((array)($this->view->ai['blocks'] ?? []) as $b) {
+            $cands[] = [$b['anchor'] ?? '', $b['name'] ?? '', implode('', array_map(fn($s) => $s['text'], $b['sentences'] ?? []))];
+        }
+        $best = null;
+        foreach ($cands as $c) {
+            if ($c[0] === $anchor) {
+                $best = $c;
+                break;
+            }
+            if (preg_match('#^ai-(\d+)-(\d+)#', $c[0], $cm) and $cm[1] === $am[1] and intval($cm[2]) <= intval($am[2])) {
+                $best = $c;
+            }
+        }
+        if (!$best) {
+            return ['', ''];
+        }
+        return [trim($best[1]), trim(preg_replace('#\s+#u', ' ', strip_tags($best[2])))];
+    }
+
     /** /meet/{會議代碼}?doc=&view=&from=ai */
     public function showAction($id)
     {

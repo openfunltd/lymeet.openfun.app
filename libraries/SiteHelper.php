@@ -54,6 +54,21 @@ class SiteHelper
         return '<span class="era-roc">' . ($y - 1911) . '</span><span class="era-ad">' . $y . '</span>';
     }
 
+    /** 本站網址（https://lymeet.openfun.app），分享連結、og:url 用 */
+    public static function origin()
+    {
+        return 'https://' . ($_SERVER['HTTP_HOST'] ?? 'lymeet.openfun.app');
+    }
+
+    /** 2026-07-17 → 115/07/17，純文字（預覽卡片用，沒有西元切換） */
+    public static function rocYmd($d)
+    {
+        if (!$d) {
+            return '';
+        }
+        return (intval(substr($d, 0, 4)) - 1911) . '/' . substr($d, 5, 2) . '/' . substr($d, 8, 2);
+    }
+
     /** 2026-07-17 → 115/07/17（西元設定時 2026/07/17），HTML */
     public static function ymd($d)
     {

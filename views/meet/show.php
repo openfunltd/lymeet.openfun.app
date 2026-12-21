@@ -607,6 +607,7 @@ if ($units) {
 // 發言提到的法條（static/js/articles.js）：這場會議議案涉及的法律和簡稱；沒有議案就不提供
 try { $artLaws = array_map(fn($l) => $l['aliases'], ArticleHelper::meetLaws($m)); } catch (Exception $ex) { $artLaws = []; }
 ?>
+<?php if (!empty($this->share_anchor)) { ?><script>/* 分享短網址 /s/{影片}/{秒數}：補上段落錨點，讓下面捲到那一段的程式照常運作 */ if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#<?= $this->escape($this->share_anchor) ?>');</script><?php } ?>
 <script>window.LYMEET_MEET = <?= json_encode([
     'laws' => $artLaws ?: null,
     'id' => $m->id, 'title' => $m->title, 'date' => $m->date, 'dates' => $m->dates, 'day' => $day, 'docDay' => $this->doc_day ?: null,
