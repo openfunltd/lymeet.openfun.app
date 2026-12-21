@@ -188,8 +188,12 @@ class MeetController extends MiniEngine_Controller
                 ];
             }
         }
+        $ai_chairs = [];
         if ($ai_version) {
-            // 已經組好
+            // 院會的 AI 稿只寫「主席」：用聲音比對補上每段是院長還是副院長主持
+            if ($meet->type === '院會') {
+                $ai_chairs = MeetHelper::plenaryChairs($gazette['blocks']);
+            }
         } elseif ($view === 'gazette') {
             if ($docs) {
                 $doc_id = $_GET['doc'] ?? '';
@@ -289,6 +293,7 @@ class MeetController extends MiniEngine_Controller
         $this->view->ai_slides = $ai_ivod ? MeetHelper::ivodSlides($ai_ivod->IVOD_ID) : [];
         $this->view->ai_versions = $ai_versions;
         $this->view->ai_version = $ai_version;
+        $this->view->ai_chairs = $ai_chairs;
         $this->view->has_docs = (bool)$docs;
         $this->view->debug = $debug;
         $this->view->pdfs = $ai_version ? [] : MeetHelper::gazettePdfs($meet);   // AI 版本不是公報，不列公報 PDF

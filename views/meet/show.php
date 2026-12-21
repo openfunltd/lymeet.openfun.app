@@ -173,6 +173,8 @@ $dayChair = $m->chair;
 if ($gh and preg_match('#^(\p{Han})(?:委員|院長|副院長)(\p{Han}{1,3})$#u', preg_replace('#\s#u', '', (string)($gh[0]->主席 ?? '')), $cm)) {
     $dayChair = $cm[1] . $cm[2];
 }
+// 院會 AI 稿：聲音比對出來這天主持過的人（院長、副院長）
+$aiChairs = (!$dayChair and $this->ai_chairs) ? $this->ai_chairs : [];
 $chairLink = fn($c) => '<a class="linkish" href="' . (isset($parties[$c]) ? '/legislator/' . rawurlencode($c) : '/search?q=' . rawurlencode($c)) . '">' . $e($c) . '</a>';
 $ghDocs = array_flip(array_map(fn($h) => $h->文件編號 ?? '', $gh));
 $ghPeople = array_sum(array_map(fn($h) => count((array)($h->與會人員 ?? [])), $gh));
@@ -191,8 +193,8 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
   <?php if ($isGZ and $gzVol) { ?><div class="bigline"><span class="small">公報</span><span class="bignum"><?= $e($gzVol) ?></span><?php if ($wholeMeet and count($g['docs']) > 1) { ?><span class="small muted">共 <?= count($g['docs']) ?> 份文件</span><?php } elseif ($pageText) { ?><span class="small muted">這份文件第 <?= $e($pageText) ?> 頁</span><?php } ?></div>
   <?php } ?>
   <?php if ($day) { ?><nav class="daytabs" aria-label="會議日期"><?php foreach ($m->dates as $i => $d) { ?><a class="chip btn <?= $d === $day ? 'on' : '' ?>" aria-pressed="<?= $d === $day ? 'true' : 'false' ?>" href="/meet/<?= rawurlencode($m->id) ?>?date=<?= $e($d) ?>"><?= SiteHelper::fmtFull($d) ?></a><?php } ?></nav>
-  <div class="meta"><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } ?></div>
-  <?php } else { ?><div class="meta"><span><?= implode('、', array_map([SiteHelper::class, 'fmtFull'], $m->dates)) ?></span><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } ?></div><?php } ?>
+  <div class="meta"><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } elseif ($aiChairs) { ?><span>主席：<?= implode('、', array_map($chairLink, $aiChairs)) ?><span class="muted small">（AI 聲音比對）</span></span><?php } ?></div>
+  <?php } else { ?><div class="meta"><span><?= implode('、', array_map([SiteHelper::class, 'fmtFull'], $m->dates)) ?></span><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } elseif ($aiChairs) { ?><span>主席：<?= implode('、', array_map($chairLink, $aiChairs)) ?><span class="muted small">（AI 聲音比對）</span></span><?php } ?></div><?php } ?>
   <button type="button" class="minfobtn" data-act="minfo" aria-expanded="false"><span>會議資訊：<?= $e(implode('、', $minfo)) ?></span><span class="mi-o">展開 ▾</span><span class="mi-c">收起 ▴</span></button>
   <div class="ctx">
     <?php if ($gh) { $multi = count($gh) > 1; ?><div class="gzhead"><?php foreach ($gh as $h) {
@@ -491,7 +493,7 @@ if ($units) {
         $isRec = (!in_array($kind, ['發言', '主席程序']) or $speaker === '');
         $isChair = ($role === '主席' or strpos($speaker, '主席') === 0);
         // 主席是誰：公報發言者已經是人名就用它；只寫「主席」（AI 版、舊公報）用這天的主席
-        $chairWho = $isChair ? (($speaker !== '' and strpos($speaker, '主席') !== 0) ? $speaker : (string)$dayChair) : '';
+        $chairWho = $isChair ? (($speaker !== '' and strpos($speaker, '主席') !== 0) ? $speaker : (string)($b->主席姓名 ?? $dayChair)) : '';
         $cont = (!$isRec and $speaker === $prev_speaker);
         $prev_speaker = $isRec ? null : $speaker;
         $t = $g['times'][$b->發言編號] ?? null;

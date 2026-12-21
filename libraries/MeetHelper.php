@@ -1348,4 +1348,68 @@ class MeetHelper
         }
         return [trim($best[1]), trim(preg_replace('#\s+#u', ' ', strip_tags($best[2])))];
     }
+
+    /**
+     * 院會 AI 修正稿的主席是誰：院長、副院長輪流主持，AI 稿只寫「主席」。用影片原始聲音比對（pyannote 區段的
+     * speaker_title 院長／副院長）對回每一段：該段影片時間到下一段之間，院長／副院長講最久的就是那段的主席；
+     * 那段都沒比對到就沿用前一段。結果寫進 block 的「主席姓名」，回傳這天主持過的人（院長在前）。
+     */
+    public static function plenaryChairs(array $blocks)
+    {
+        $by_ivod = [];
+        foreach ($blocks as $b) {
+            $ivod = intval($b->影片->IVOD_ID ?? 0);
+            if ($ivod) {
+                $by_ivod[$ivod][] = $b;
+            }
+        }
+        $chairs = [];
+        foreach ($by_ivod as $ivod => $list) {
+            try {
+                $item = self::getIvod($ivod);
+            } catch (Exception $e) {
+                continue;
+            }
+            $segs = [];
+            foreach ((array)($item->transcript->pyannote ?? []) as $p) {
+                if (in_array($p->speaker_title ?? '', ['院長', '副院長'])
+                    and preg_match('#^(\p{Han})(?:副院長|院長)(\p{Han}{1,3})$#u', (string)($p->speaker_name ?? ''), $m)) {
+                    $segs[] = [floatval($p->start), floatval($p->end), $m[1] . $m[2], $p->speaker_title];
+                }
+            }
+            if (!$segs) {
+                continue;
+            }
+            usort($list, fn($a, $b) => floatval($a->影片->秒數 ?? 0) <=> floatval($b->影片->秒數 ?? 0));
+            $prev = null;
+            foreach ($list as $i => $b) {
+                $from = floatval($b->影片->秒數 ?? 0);
+                $to = isset($list[$i + 1]) ? floatval($list[$i + 1]->影片->秒數 ?? 0) : $from + 600;
+                $to = max($to, $from + 5);
+                $dur = [];
+                foreach ($segs as [$s, $e, $name, $title]) {
+                    $ov = min($e, $to) - max($s, $from);
+                    if ($ov > 0) {
+                        $dur[$name] = ($dur[$name] ?? 0) + $ov;
+                    }
+                }
+                if ($dur) {
+                    arsort($dur);
+                    $prev = array_key_first($dur);
+                }
+                $isChair = (($b->發言者身分 ?? '') === '主席' or trim((string)($b->發言者 ?? '')) === '主席');
+                if ($isChair and $prev) {
+                    $b->主席姓名 = $prev;
+                    $chairs[$prev] = $chairs[$prev] ?? null;
+                }
+            }
+            foreach ($segs as [$s, $e, $name, $title]) {
+                if (array_key_exists($name, $chairs)) {
+                    $chairs[$name] = $title;
+                }
+            }
+        }
+        uksort($chairs, fn($a, $b) => [($chairs[$a] === '院長') ? 0 : 1, $a] <=> [($chairs[$b] === '院長') ? 0 : 1, $b]);
+        return array_keys($chairs);
+    }
 }
