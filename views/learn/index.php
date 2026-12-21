@@ -1,7 +1,7 @@
 <?php $t = fn($x) => Glossary::term($x); $groups = Glossary::groups(); $terms = Glossary::terms(); ?>
 <?= $this->partial('common/header') ?>
 <div class="stack docpage" style="max-width:760px">
-  <div class="doctabs" role="tablist"><a class="on" href="/learn" role="tab" aria-selected="true">立法院怎麼運作</a><a href="/learn/mcp" role="tab" aria-selected="false">使用 AI MCP</a><a href="/about" role="tab" aria-selected="false">關於資料</a></div>
+  <div class="doctabs" role="tablist"><a class="on" href="/learn" role="tab" aria-selected="true">立法院怎麼運作</a><a href="/learn/ai" role="tab" aria-selected="false">AI 轉錄流程</a><a href="/learn/mcp" role="tab" aria-selected="false">使用 AI MCP</a><a href="/about" role="tab" aria-selected="false">關於資料</a></div>
   <div class="stack" style="gap:8px"><h1>立法院怎麼運作</h1>
    <p><?= $t('法案') ?>三讀通過、總統公布後，才成為法律。</p>
    <div class="toclist small"><a class="chip btn" href="#learn-meetings">每種會議在做什麼</a><a class="chip btn" href="#learn-law">法案怎麼變成法律</a><a class="chip btn" href="#learn-terms">會議紀錄裡常見的詞</a></div></div>

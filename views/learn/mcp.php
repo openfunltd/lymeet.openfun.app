@@ -1,6 +1,6 @@
 <?= $this->partial('common/header') ?>
 <div class="stack docpage" style="max-width:760px">
-  <div class="doctabs" role="tablist"><a href="/learn" role="tab" aria-selected="false">立法院怎麼運作</a><a class="on" href="/learn/mcp" role="tab" aria-selected="true">使用 AI MCP</a><a href="/about" role="tab" aria-selected="false">關於資料</a></div>
+  <div class="doctabs" role="tablist"><a href="/learn" role="tab" aria-selected="false">立法院怎麼運作</a><a href="/learn/ai" role="tab" aria-selected="false">AI 轉錄流程</a><a class="on" href="/learn/mcp" role="tab" aria-selected="true">使用 AI MCP</a><a href="/about" role="tab" aria-selected="false">關於資料</a></div>
   <div class="stack" style="gap:8px"><h1>使用 AI MCP</h1><p class="muted">把歐噴資料庫接進你的 AI，直接用問的查立法院的會議、發言與逐字稿。</p></div>
   <section class="panel stack" style="gap:8px"><h2>1. 先安裝歐噴資料庫 MCP</h2>
    <p>MCP 是讓 AI 工具連上外部資料的方式。本站的會議、發言、影片與逐字稿資料，都來自歐噴資料庫的立法院 API；在 Claude、ChatGPT、Gemini 或 Claude Code、Cursor 等工具裝好歐噴資料庫 MCP，AI 就能直接查同一份資料。</p>

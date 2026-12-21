@@ -10,6 +10,14 @@ class LearnController extends MiniEngine_Controller
         $this->view->description = '法案三讀通過、總統公布後，才成為法律。';
     }
 
+    /** /learn/ai AI 轉錄流程 */
+    public function aiAction()
+    {
+        $this->view->nav = 'learn';
+        $this->view->title = 'AI 轉錄流程';
+        $this->view->description = '本站的 AI 轉錄稿、AI 修正稿怎麼產生：只用 AI 還原會議裡說過的話，不產生摘要或評論。';
+    }
+
     /** /learn/mcp 使用 AI MCP */
     public function mcpAction()
     {

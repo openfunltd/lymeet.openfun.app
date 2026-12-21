@@ -58,6 +58,9 @@ MiniEngine::dispatch(function($uri) {
     if ($path == '/learn') {
         return ['learn', 'index'];
     }
+    if ($path == '/learn/ai') {
+        return ['learn', 'ai'];
+    }
     if ($path == '/learn/mcp') {
         return ['learn', 'mcp'];
     }
