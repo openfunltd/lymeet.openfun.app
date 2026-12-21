@@ -1319,4 +1319,33 @@ class MeetHelper
         }
         return 0;
     }
+
+    /** 分享的那一段：[發言者, 內容]；那一秒不是段首（重新切分過）就取同一支影片、不晚於那一秒的最後一段 */
+    public static function shareSpeech($anchor, array $gazette_blocks, array $ai_blocks)
+    {
+        if (!preg_match('#^ai-(\d+)-(\d+)#', $anchor, $am)) {
+            return ['', ''];
+        }
+        $cands = [];
+        foreach ($gazette_blocks as $b) {
+            $cands[] = [$b->發言編號 ?? '', $b->發言者 ?? '', (string)($b->內文 ?? '')];
+        }
+        foreach ($ai_blocks as $b) {
+            $cands[] = [$b['anchor'] ?? '', $b['name'] ?? '', implode('', array_map(fn($s) => $s['text'], $b['sentences'] ?? []))];
+        }
+        $best = null;
+        foreach ($cands as $c) {
+            if ($c[0] === $anchor) {
+                $best = $c;
+                break;
+            }
+            if (preg_match('#^ai-(\d+)-(\d+)#', $c[0], $cm) and $cm[1] === $am[1] and intval($cm[2]) <= intval($am[2])) {
+                $best = $c;
+            }
+        }
+        if (!$best) {
+            return ['', ''];
+        }
+        return [trim($best[1]), trim(preg_replace('#\s+#u', ' ', strip_tags($best[2])))];
+    }
 }

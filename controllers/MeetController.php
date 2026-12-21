@@ -78,7 +78,7 @@ class MeetController extends MiniEngine_Controller
         $anchor = "ai-{$ivod_id}-{$sec}";
         $this->view->share_anchor = $anchor;
         $this->view->share_url = SiteHelper::origin() . "/s/{$ivod_id}/{$sec}";
-        [$who, $text] = self::shareSpeech($anchor);
+        [$who, $text] = MeetHelper::shareSpeech($anchor, (array)($this->view->gazette['blocks'] ?? []), (array)($this->view->ai['blocks'] ?? []));
         $m = $this->view->meet;
         $when = SiteHelper::rocYmd($ivod->日期 ?? $m->date);
         if ($text !== '') {
@@ -88,35 +88,6 @@ class MeetController extends MiniEngine_Controller
                 . ($gz ? '' : '（AI 轉錄稿，可能有錯字或認錯人，請以影片核對）');
         }
         return $this->draw('meet/show');
-    }
-
-    /** 分享的那一段：[發言者, 內容]；那一秒不是段首（重新切分過）就取同一支影片、不晚於那一秒的最後一段 */
-    protected function shareSpeech($anchor)
-    {
-        if (!preg_match('#^ai-(\d+)-(\d+)#', $anchor, $am)) {
-            return ['', ''];
-        }
-        $cands = [];
-        foreach ((array)($this->view->gazette['blocks'] ?? []) as $b) {
-            $cands[] = [$b->發言編號 ?? '', $b->發言者 ?? '', (string)($b->內文 ?? '')];
-        }
-        foreach ((array)($this->view->ai['blocks'] ?? []) as $b) {
-            $cands[] = [$b['anchor'] ?? '', $b['name'] ?? '', implode('', array_map(fn($s) => $s['text'], $b['sentences'] ?? []))];
-        }
-        $best = null;
-        foreach ($cands as $c) {
-            if ($c[0] === $anchor) {
-                $best = $c;
-                break;
-            }
-            if (preg_match('#^ai-(\d+)-(\d+)#', $c[0], $cm) and $cm[1] === $am[1] and intval($cm[2]) <= intval($am[2])) {
-                $best = $c;
-            }
-        }
-        if (!$best) {
-            return ['', ''];
-        }
-        return [trim($best[1]), trim(preg_replace('#\s+#u', ' ', strip_tags($best[2])))];
     }
 
     /** /meet/{會議代碼}?doc=&view=&from=ai */

@@ -11,6 +11,9 @@ if (isset($machine_docs[$machine_path])) {
     exit;
 }
 
+// Anubis 的 OG 抓取（UA Anubis-OGTag-Fetcher/）：在路由前只回精簡的 og meta，不渲染整頁
+OgHelper::handle();
+
 MiniEngine::dispatch(function($uri) {
     $path = urldecode(parse_url($uri, PHP_URL_PATH));
     if ($path == '/robots.txt') {
