@@ -6,7 +6,7 @@ class DeptController extends MiniEngine_Controller
     public function indexAction()
     {
         $this->view->tree = DeptHelper::tree();
-        $this->view->nav = '';
+        $this->view->nav = 'depts';
         $this->view->title = '部會';
     }
 
@@ -17,7 +17,7 @@ class DeptController extends MiniEngine_Controller
             $this->view->what = '部會';
             $this->view->title = '找不到這個部會';
             http_response_code(404);
-            $this->view->nav = '';
+            $this->view->nav = 'depts';
             echo $this->view->partial('error/notfound', $this->view);
             return $this->noview();
         }
@@ -25,7 +25,7 @@ class DeptController extends MiniEngine_Controller
         MeetHelper::attachSectionsByIds($meets);
         $this->view->name = $name;
         $this->view->meets = $meets;
-        $this->view->nav = '';
+        $this->view->nav = 'depts';
         $this->view->title = $name;
         $this->view->description = "邀請{$name}列席的立法院會議";
     }

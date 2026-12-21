@@ -39,6 +39,7 @@ if (isset($this->today_meets)) {
   <nav class="main" aria-label="主要導覽">
     <a href="/meets" <?= $nav == 'meets' ? 'aria-current="true"' : '' ?>>會議</a>
     <a href="/legislators" <?= $nav == 'people' ? 'aria-current="true"' : '' ?>>立委</a>
+    <a href="/depts" <?= $nav == 'depts' ? 'aria-current="true"' : '' ?>>部會</a>
     <a href="/laws" <?= $nav == 'laws' ? 'aria-current="true"' : '' ?>>法律</a>
     <a href="/learn" <?= $nav == 'learn' ? 'aria-current="true"' : '' ?>>說明</a>
   </nav>
