@@ -267,7 +267,8 @@ class MeetHelper
         $days = [];
         foreach ($meets as $m) {
             foreach ($m->dates as $d) {
-                if ($d < $from or $d > $to) {
+                // 提早散會沒開的日子不列
+                if ($d < $from or $d > $to or in_array($d, $m->not_held ?? [], true)) {
                     continue;
                 }
                 $days[$d][] = $m;
@@ -331,6 +332,11 @@ class MeetHelper
         $o->third_reading = (array)($m->三讀法案 ?? []);
         // 匯入端算好的狀態訊號（enrich-signals.php）：有就不必再查 ivod、speech、meet_section
         $o->signals = isset($m->資料狀態->更新時間) ? $m->資料狀態 : null;
+        // 排定好幾天的會議提早散會，後面的日子沒開（LYAPI 依議事錄或 AI 逐字稿主席宣布散會判斷）
+        $o->not_held = array_values(array_intersect($o->dates, (array)($o->signals->未開會日期 ?? [])));
+        $held = (array)($o->signals->實際開會日期 ?? []);
+        $o->adjourned_on = ($o->not_held and $held) ? max($held) : null;
+        $o->held_source = $o->not_held ? ($o->signals->開會日期依據 ?? '') : '';
         $o->bills = [];
         $o->docs = [];
         $o->ivod_links = [];
@@ -421,10 +427,12 @@ class MeetHelper
         }
         $now = date('Y-m-d\TH:i:s');
         $today = date('Y-m-d');
+        // 提早散會沒開的日子不算：不會因為今天排了就顯示開會中
+        $dates = array_values(array_diff($o->dates, $o->not_held ?? []));
         if ($fulls or ($sig and count((array)($sig->完整影片 ?? [])))) {
             return ['processing', self::STATUS_LABEL['processing'], false];
         }
-        if (in_array($today, $o->dates)) {
+        if (in_array($today, $dates)) {
             // 今天的會議：開始時間到了就算開會中（直播中要看 IVOD 的直播狀態，資料還沒有，先用時間近似）
             $start = $o->start_time ? substr($o->start_time, 0, 19) : "{$today}T09:00:00";
             $end = $o->end_time ? substr($o->end_time, 0, 19) : "{$today}T23:59:59";
@@ -433,11 +441,25 @@ class MeetHelper
             }
             return ['scheduled', self::STATUS_LABEL['scheduled'], false];
         }
-        $last = $o->dates ? max($o->dates) : null;
+        $last = $dates ? max($dates) : null;
         if (!$last or $last > $today or $last >= date('Y-m-d', strtotime('-3 days'))) {
             return ['scheduled', self::STATUS_LABEL['scheduled'], false];
         }
         return ['novideo', self::STATUS_LABEL['novideo'], false];
+    }
+
+    /** 提早散會沒開的那天要顯示的說明：本次會議已於 115 年 12 月 16 日散會，12 月 17 日沒有開會 */
+    public static function notHeldMessage($o, $day)
+    {
+        if (!$o->adjourned_on or !in_array($day, $o->not_held, true)) {
+            return null;
+        }
+        $ymd = fn($d) => sprintf('%d 年 %d 月 %d 日', intval(substr($d, 0, 4)) - 1911, intval(substr($d, 5, 2)), intval(substr($d, 8, 2)));
+        $md = fn($d) => sprintf('%d 月 %d 日', intval(substr($d, 5, 2)), intval(substr($d, 8, 2)));
+        return [
+            'title' => '本次會議已於 ' . $ymd($o->adjourned_on) . '散會，' . $md($day) . '沒有開會',
+            'note' => $o->held_source === '議事錄' ? '依立法院議事錄記載的開會時間' : '依 AI 轉錄稿中主席宣布散會判斷，議事錄出版後以議事錄為準',
+        ];
     }
 
     /** 單場會議（找不到丟 LYAPI_NotFound） */
@@ -1266,15 +1288,25 @@ class MeetHelper
         $today = SiteHelper::today();
         $out = ['today' => $today, 'live' => 0, 'next' => null, 'ai' => null, 'third' => null];
         try {
-            $qs = LYAPI::qs(['日期:' => SiteHelper::addDays($today, 1) . ',' . SiteHelper::addDays($today, 30), 'limit' => 10, 'sort' => '日期<', 'output_fields' => ['會議代碼', '會議種類', '日期', '會議標題', '會議資料']]);
+            $qs = LYAPI::qs(['日期:' => SiteHelper::addDays($today, 1) . ',' . SiteHelper::addDays($today, 30), 'limit' => 10, 'sort' => '日期<', 'output_fields' => ['會議代碼', '會議種類', '日期', '會議標題', '會議資料', '資料狀態']]);
             $res = LYAPI::apiQuery("/meets?{$qs}", '跑馬燈：下一場');
-            // 考察沒有會議頁，跳過
-            $m = current(array_filter((array)($res->meets ?? []), fn($m) => $m->會議種類 !== '考察'));
-            if ($m) {
-                $md = ((array)($m->會議資料 ?? []))[0] ?? null;
-                $future = array_values(array_filter((array)$m->日期, fn($d) => $d > $today));
-                $out['next'] = ['id' => $m->會議代碼, 'date' => $future ? min($future) : min((array)$m->日期), 'label' => trim($md->會議單位 ?? '') ?: $m->會議種類];
+            // 考察沒有會議頁，跳過；提早散會沒開的日子不算（剛散會的會議，後面排定的日子不是下一場）
+            $next = null;
+            foreach ((array)($res->meets ?? []) as $m) {
+                if ($m->會議種類 === '考察') {
+                    continue;
+                }
+                $not_held = (array)($m->資料狀態->未開會日期 ?? []);
+                $future = array_values(array_filter((array)$m->日期, fn($d) => $d > $today and !in_array($d, $not_held, true)));
+                if (!$future) {
+                    continue;
+                }
+                if (!$next or min($future) < $next['date']) {
+                    $md = ((array)($m->會議資料 ?? []))[0] ?? null;
+                    $next = ['id' => $m->會議代碼, 'date' => min($future), 'label' => trim($md->會議單位 ?? '') ?: $m->會議種類];
+                }
             }
+            $out['next'] = $next;
         } catch (Exception $e) {
         }
         try {

@@ -236,6 +236,7 @@ details.bills ul{margin:8px 0 0;padding-left:18px;font-size:.9rem;display:flex;f
 .extlinks{display:flex;gap:8px;flex-wrap:wrap}
 .doc-nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .daytabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.daytabs .chip.nothold:not(.on){color:var(--muted);border-style:dashed}
 .docanchor{height:0;scroll-margin-top:80px}
 .gzpdfs summary{cursor:pointer;color:inherit;text-decoration:underline;text-underline-offset:2px}
 .gzpdfs ol{margin:8px 0 4px;padding-left:1.6em;max-height:50vh;overflow:auto;font-size:.8125rem}

@@ -192,9 +192,9 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
   </nav><?php } ?>
   <?php if ($isGZ and $gzVol) { ?><div class="bigline"><span class="small">公報</span><span class="bignum"><?= $e($gzVol) ?></span><?php if ($wholeMeet and count($g['docs']) > 1) { ?><span class="small muted">共 <?= count($g['docs']) ?> 份文件</span><?php } elseif ($pageText) { ?><span class="small muted">這份文件第 <?= $e($pageText) ?> 頁</span><?php } ?></div>
   <?php } ?>
-  <?php if ($day) { ?><nav class="daytabs" aria-label="會議日期"><?php foreach ($m->dates as $i => $d) { ?><a class="chip btn <?= $d === $day ? 'on' : '' ?>" aria-pressed="<?= $d === $day ? 'true' : 'false' ?>" href="/meet/<?= rawurlencode($m->id) ?>?date=<?= $e($d) ?>"><?= SiteHelper::fmtFull($d) ?></a><?php } ?></nav>
+  <?php if ($day) { ?><nav class="daytabs" aria-label="會議日期"><?php foreach ($m->dates as $i => $d) { ?><?php $nh = in_array($d, $m->not_held, true); ?><a class="chip btn <?= $d === $day ? 'on' : '' ?><?= $nh ? ' nothold' : '' ?>" aria-pressed="<?= $d === $day ? 'true' : 'false' ?>" href="/meet/<?= rawurlencode($m->id) ?>?date=<?= $e($d) ?>"<?= $nh ? ' title="提早散會，這天沒有開會"' : '' ?>><?= SiteHelper::fmtFull($d) ?><?= $nh ? '<span class="small">（未開會）</span>' : '' ?></a><?php } ?></nav>
   <div class="meta"><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } elseif ($aiChairs) { ?><span>主席：<?= implode('、', array_map($chairLink, $aiChairs)) ?><span class="muted small">（AI 聲音比對）</span></span><?php } ?></div>
-  <?php } else { ?><div class="meta"><span><?= implode('、', array_map([SiteHelper::class, 'fmtFull'], $m->dates)) ?></span><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } elseif ($aiChairs) { ?><span>主席：<?= implode('、', array_map($chairLink, $aiChairs)) ?><span class="muted small">（AI 聲音比對）</span></span><?php } ?></div><?php } ?>
+  <?php } else { ?><div class="meta"><span><?= implode('、', array_map(fn($d) => SiteHelper::fmtFull($d) . (in_array($d, $m->not_held, true) ? '（未開會）' : ''), $m->dates)) ?></span><?php if ($dayChair) { ?><span>主席：<?= $chairLink($dayChair) ?></span><?php } elseif ($aiChairs) { ?><span>主席：<?= implode('、', array_map($chairLink, $aiChairs)) ?><span class="muted small">（AI 聲音比對）</span></span><?php } ?></div><?php } ?>
   <button type="button" class="minfobtn" data-act="minfo" aria-expanded="false"><span>會議資訊：<?= $e(implode('、', $minfo)) ?></span><span class="mi-o">展開 ▾</span><span class="mi-c">收起 ▴</span></button>
   <div class="ctx">
     <?php if ($gh) { $multi = count($gh) > 1; ?><div class="gzhead"><?php foreach ($gh as $h) {
@@ -244,6 +244,9 @@ $minfo = array_filter([$gh ? '時間地點' : '', $m->subject ? '事由' : '', a
 
 <?php if ($m->status === 'novideo') { ?>
 <div class="empty"><h3>沒有影片，無法轉錄</h3><p class="muted">到<a href="https://ivod.ly.gov.tw/" target="_blank" rel="noopener">IVOD ↗</a>或<a href="https://ppg.ly.gov.tw/" target="_blank" rel="noopener">議事暨公報資訊網 ↗</a>查詢</p></div>
+
+<?php } elseif (!$hasText and $nhMsg = MeetHelper::notHeldMessage($m, $day)) { ?>
+<div class="empty"><h3><?= $e($nhMsg['title']) ?></h3><p class="muted"><?= $e($nhMsg['note']) ?>。</p></div>
 
 <?php } elseif (!$hasText) { ?>
   <?php if ($m->status === 'processing' and $m->is_live) { ?><div class="livecta"><a href="<?= $e($ivodLive) ?>" target="_blank" rel="noopener"><span class="dot" aria-hidden="true"></span>到立法院 IVOD 看直播 ↗</a></div><?php } ?>
