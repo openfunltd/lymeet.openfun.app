@@ -60,6 +60,15 @@ class MeetController extends MiniEngine_Controller
             http_response_code(404);
             return $this->renderNotFound();
         }
+        // 考察在外地，沒有影片、也沒有公報紀錄，不做會議頁
+        if ($meet->type === '考察') {
+            $this->view->title = '考察沒有會議頁';
+            $this->view->nav = 'meets';
+            http_response_code(404);
+            $this->view->meet = $meet;
+            echo $this->view->partial('error/inspection', $this->view);
+            return $this->noview();
+        }
         [$fulls, $clips] = MeetHelper::getIvods($id);
         // 發言索引有這場會議就算公報定稿（黨團協商的紀錄不經公報目錄，meet 沒有 公報發言紀錄 欄位）
         $docs = MeetHelper::gazetteDocs($id);

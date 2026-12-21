@@ -542,7 +542,7 @@ class SiteHelper
     /** 資料狀態標籤（一筆會議只有這一個標籤） */
     public static function statusTag($m)
     {
-        $cls = ['gazette' => 'gz', 'ai' => 'ai', 'processing' => 'live', 'scheduled' => '', 'novideo' => 'novideo'][$m->status] ?? '';
+        $cls = ['gazette' => 'gz', 'ai' => 'ai', 'processing' => 'live', 'scheduled' => '', 'novideo' => 'novideo', 'inspection' => 'novideo'][$m->status] ?? '';
         return sprintf('<span class="status %s">%s</span>', $cls, self::e($m->status_label));
     }
 

@@ -20,7 +20,7 @@ $marks = SiteHelper::markKeys($m);
 <div class="item" data-t="<?= $this->escape($m->type) ?>" data-k="|<?= $this->escape(implode('|', $m->kinds ?? [])) ?>|" data-m="|<?= $this->escape(implode('|', $marks)) ?>|" data-d="<?= $this->escape($date) ?>">
   <?php if ($show_date) { ?><div class="date"><?= SiteHelper::dateBlock($date) ?></div><?php } ?>
   <div class="body">
-    <div class="title"><a class="linkish" href="<?= $this->escape($href) ?>"><?= SiteHelper::hl($m->title, $q) ?></a></div>
+    <div class="title"><?php if ($m->status === 'inspection') { ?><?= SiteHelper::hl($m->title, $q) ?><?php } else { ?><a class="linkish" href="<?= $this->escape($href) ?>"><?= SiteHelper::hl($m->title, $q) ?></a><?php } ?></div>
     <div class="row meta"><?= SiteHelper::kind($m) ?><?= SiteHelper::statusTag($m) ?></div>
     <?= isset($this->agenda) ? $this->agenda : SiteHelper::agendaLine($m) ?>
     <?= $snip ?? '' ?>

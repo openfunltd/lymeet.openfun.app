@@ -24,7 +24,7 @@ $this->description = '不用等公報，用 AI 轉錄稿對照影片看會議。
   <section><div class="sechead"><h2>今天的會議</h2><?php if ($live_n) { ?><span class="livebadge">直播中 <?= $live_n ?> 場</span><?php } ?></div>
     <div class="wall">
     <?php foreach ($today_meets as $m) { ?>
-      <a class="tile <?= !empty($m->is_live) ? 'live' : '' ?>" href="/meet/<?= rawurlencode($m->id) ?>"><span class="scr"><?= !empty($m->is_live) ? '<span class="livebadge">LIVE</span>' : '' ?></span><span class="nm"><?= $this->escape(($m->unit and $m->unit !== $m->type) ? $m->unit : mb_substr($m->title, 0, 22)) ?></span><span class="tm"><?= $this->escape($m->type) ?></span><span><?= SiteHelper::statusTag($m) ?></span></a>
+      <?php $tag = $m->status === 'inspection' ? 'div' : 'a'; ?><<?= $tag ?> class="tile <?= !empty($m->is_live) ? 'live' : '' ?>"<?= $tag === 'a' ? ' href="/meet/' . rawurlencode($m->id) . '"' : '' ?>><span class="scr"><?= !empty($m->is_live) ? '<span class="livebadge">LIVE</span>' : '' ?></span><span class="nm"><?= $this->escape(($m->unit and $m->unit !== $m->type) ? $m->unit : mb_substr($m->title, 0, 22)) ?></span><span class="tm"><?= $this->escape($m->type) ?></span><span><?= SiteHelper::statusTag($m) ?></span></<?= $tag ?>>
     <?php } ?>
     </div>
   </section>

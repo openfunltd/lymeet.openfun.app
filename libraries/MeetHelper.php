@@ -19,6 +19,7 @@ class MeetHelper
         'processing' => 'AI 轉錄稿產生中',
         'scheduled' => '已排定',
         'novideo' => '沒有影片',
+        'inspection' => '考察，沒有影片和逐字稿',
     ];
 
     /** 這幾種會議 James 還沒細分：沒有段落目錄 */
@@ -400,6 +401,10 @@ class MeetHelper
      */
     public static function status($o, array $fulls)
     {
+        // 考察在外地，不開議事轉播、沒有公報紀錄，不算直播、也沒有會議頁
+        if (($o->type ?? '') === '考察') {
+            return ['inspection', self::STATUS_LABEL['inspection'], false];
+        }
         $sig = $o->signals ?? null;
         // 有 資料狀態 就只看「公報發言真的匯入了」；公報發言紀錄 只代表公報目錄或發言索引提到這場，
         // 文件可能還沒匯入（例：修憲委員會公聽會，開放資料的公報目錄沒收，發言索引是空的）
@@ -1261,10 +1266,11 @@ class MeetHelper
         $today = SiteHelper::today();
         $out = ['today' => $today, 'live' => 0, 'next' => null, 'ai' => null, 'third' => null];
         try {
-            $qs = LYAPI::qs(['日期:' => SiteHelper::addDays($today, 1) . ',' . SiteHelper::addDays($today, 30), 'limit' => 1, 'sort' => '日期<', 'output_fields' => ['會議代碼', '會議種類', '日期', '會議標題', '會議資料']]);
+            $qs = LYAPI::qs(['日期:' => SiteHelper::addDays($today, 1) . ',' . SiteHelper::addDays($today, 30), 'limit' => 10, 'sort' => '日期<', 'output_fields' => ['會議代碼', '會議種類', '日期', '會議標題', '會議資料']]);
             $res = LYAPI::apiQuery("/meets?{$qs}", '跑馬燈：下一場');
-            if (!empty($res->meets[0])) {
-                $m = $res->meets[0];
+            // 考察沒有會議頁，跳過
+            $m = current(array_filter((array)($res->meets ?? []), fn($m) => $m->會議種類 !== '考察'));
+            if ($m) {
                 $md = ((array)($m->會議資料 ?? []))[0] ?? null;
                 $future = array_values(array_filter((array)$m->日期, fn($d) => $d > $today));
                 $out['next'] = ['id' => $m->會議代碼, 'date' => $future ? min($future) : min((array)$m->日期), 'label' => trim($md->會議單位 ?? '') ?: $m->會議種類];
