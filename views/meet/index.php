@@ -49,23 +49,20 @@ if ($T and $this->sessions) {
 <?php if ($T) { ?>
 <div class="stack">
   <div class="stack" style="gap:6px"><h1>第 <?= $T ?> 屆第 <?= $this->session ?> 會期的會議</h1><p class="muted"><?= count($this->all_meets) ?> 場，依日期由新到舊。</p></div>
-  <?= $term_bar ?>
-  <div class="panel topfilter"><?= $this->partial('common/filter-bar', ['id' => 'mt', 'meets' => $this->all_meets, 'time' => false, 'urlsync' => true]) ?></div>
+  <div class="panel topfilter"><?= $term_bar ?><?= $this->partial('common/filter-bar', ['id' => 'mt', 'meets' => $this->all_meets, 'time' => false, 'urlsync' => true]) ?></div>
   <?= $sec('older', '會議', '依日期由新到舊', $this->session_days, 30) ?>
 </div>
 <?php } elseif ($this->older_only) { ?>
 <div class="stack">
   <div class="stack" style="gap:6px"><h1>更早的會議</h1><p class="muted"><?= SiteHelper::fmtFull($this->older_from) ?> 到 <?= SiteHelper::fmtFull($this->older_to) ?>，依日期由新到舊。</p></div>
-  <?= $term_bar ?>
-  <div class="panel topfilter"><?= $this->partial('common/filter-bar', ['id' => 'mt', 'meets' => array_merge(...array_values($this->older_days ?: [[]])), 'time' => false, 'urlsync' => true]) ?></div>
+  <div class="panel topfilter"><?= $term_bar ?><?= $this->partial('common/filter-bar', ['id' => 'mt', 'meets' => array_merge(...array_values($this->older_days ?: [[]])), 'time' => false, 'urlsync' => true]) ?></div>
   <?= $sec('older', '更早的會議', '依日期由新到舊', $this->older_days) ?>
   <p class="row"><a class="linkish" data-keepfilter href="<?= $this->escape($older_url) ?>">再往前 30 天 →</a><a class="linkish" data-keepfilter href="/meets<?= $keep ? '?' . $this->escape($keep) : '' ?>">回到最近的會議</a></p>
 </div>
 <?php } else { ?>
 <div class="stack">
    <div class="stack" style="gap:6px"><h1>會議</h1></div>
-   <?= $term_bar ?>
-   <div class="panel topfilter"><?= $this->partial('common/filter-bar', ['id' => 'mt', 'meets' => $this->all_meets, 'urlsync' => true]) ?></div>
+   <div class="panel topfilter"><?= $term_bar ?><?= $this->partial('common/filter-bar', ['id' => 'mt', 'meets' => $this->all_meets, 'urlsync' => true]) ?></div>
    <?= $sec('mt-today', '今天', SiteHelper::fmtFull($this->today), $this->today_meets ? [$this->today => $this->today_meets] : []) ?>
    <?= $sec('mt-recent', '最近 3 天', '可以看 AI 轉錄稿', $this->recent_days) ?>
    <?= $sec('mt-next', '已排定', '未來 7 天', $this->next_days) ?>
