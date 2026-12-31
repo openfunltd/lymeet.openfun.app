@@ -307,25 +307,27 @@ body[data-tx="s"]{--tx:.9375rem} body[data-tx="m"]{--tx:1rem} body[data-tx="l"]{
 .sectitle h3{font-size:1.25rem}
 .sectitle .flag{margin:0}
 .speech{display:grid;grid-template-columns:120px minmax(0,38em) auto;gap:4px 14px;padding:12px 6px;scroll-margin-top:150px;border-radius:4px}
-.meetgrid.hasvid .speech{grid-template-columns:1fr;gap:4px}
-.meetgrid.hasvid .speech .who{display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap}
-.meetgrid.hasvid .speech .acts{flex-direction:row;justify-content:flex-start}
+.meetgrid .speech{grid-template-columns:1fr;gap:4px}
+/* 沒有影片欄時內文欄很寬：限制發言寬度，對話式排版的左右才看得出來 */
+.meetgrid:not(.hasvid) .speech{max-width:48em}
+.meetgrid .speech .who{display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap}
+.meetgrid .speech .acts{flex-direction:row;justify-content:flex-start}
 .speech .who{font-weight:700;font-size:calc(var(--tx)*.875)}
 .speech:not(.cont) .who>a.linkish:first-child{background:var(--link);color:#fff;padding:1px 8px;text-decoration:none;font-weight:700}
 .speech .who .avatar{position:relative;display:block;width:40px;height:40px;margin-bottom:4px}
-.meetgrid.hasvid .speech .who .avatar{display:inline-block;margin-bottom:0;align-self:center}
+.meetgrid .speech .who .avatar{display:inline-block;margin-bottom:0;align-self:center}
 .speech .who .avatar img{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:top;background:var(--line);display:block}
 .speech .who .avatar.unsure img{opacity:.5}
 .speech .who .avatar .badge{position:absolute;right:-8px;bottom:-4px;display:flex;align-items:baseline;gap:1px;padding:0 4px;border-radius:8px;background:var(--surface);border:1px solid var(--line-strong);color:var(--ink);font-size:11px;font-weight:700;line-height:15px;white-space:nowrap}
 .speech .who .avatar .badge small{font-size:9px;font-weight:400;color:var(--muted)}
 .speech .who .role{display:block;font-weight:400;color:var(--muted);font-size:.875rem}
-.meetgrid.hasvid .speech .who .role{display:inline}
+.meetgrid .speech .who .role{display:inline}
 .speech .tx{white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--tx);line-height:1.85;color:var(--body)}
 .speech.chair .tx,.speech.rec .tx{color:var(--muted);font-size:calc(var(--tx)*.9375)}
 .speech.chair .who{font-weight:500;color:var(--muted)}
 .speech.cont{padding-top:0}
 .speech.cont .who{visibility:hidden}
-.meetgrid.hasvid .speech.cont .who{display:none}
+.meetgrid .speech.cont .who{display:none}
 .speech .acts{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 @media (hover:hover){.speech .acts{opacity:0;transition:opacity .15s}.speech:hover .acts,.speech:focus-within .acts,.speech.focus .acts,.speech.playing .acts{opacity:1}}
 .speech.focus,.speech:target{background:var(--quote-bg);box-shadow:inset 4px 0 var(--focus)}
@@ -337,16 +339,16 @@ body[data-tx="s"]{--tx:.9375rem} body[data-tx="m"]{--tx:1rem} body[data-tx="l"]{
 /* 對話式排版（SiteHelper::speechSide）：立委靠左；官員（side-r）、公聽會專家等（side-x）靠右、文字加底色；主席置中淡化 */
 .speech.side-r .tx,.speech.side-x .tx{background:#eef1fb;border-radius:12px;padding:8px 14px}
 .speech.side-x .tx{background:var(--fill)}
-.speech .who .avatar.orgph,.meetgrid.hasvid .speech .who .avatar.orgph{box-sizing:border-box;width:40px;height:40px;border-radius:50%;background:var(--fill);border:1px solid var(--line-strong);color:var(--muted);display:flex;align-items:center;justify-content:center;text-align:center;font-size:17px;font-weight:700;line-height:1;cursor:help}
-.meetgrid.hasvid .speech .who .avatar.orgph{display:inline-flex}
+.speech .who .avatar.orgph,.meetgrid .speech .who .avatar.orgph{box-sizing:border-box;width:40px;height:40px;border-radius:50%;background:var(--fill);border:1px solid var(--line-strong);color:var(--muted);display:flex;align-items:center;justify-content:center;text-align:center;font-size:17px;font-weight:700;line-height:1;cursor:help}
+.meetgrid .speech .who .avatar.orgph{display:inline-flex}
 .speech .who .avatar.orgph.unsure>span:first-child{opacity:.6}
-.meetgrid.hasvid .speech.side-r .who,.meetgrid.hasvid .speech.side-x .who{justify-content:flex-end}
-.meetgrid.hasvid .speech.side-r .who .avatar,.meetgrid.hasvid .speech.side-x .who .avatar{order:9}
-.meetgrid.hasvid .speech.side-l .tx{margin-right:3em}
-.meetgrid.hasvid .speech.side-r .tx,.meetgrid.hasvid .speech.side-x .tx{margin-left:3em}
-.meetgrid.hasvid .speech.side-r .acts,.meetgrid.hasvid .speech.side-x .acts{justify-content:flex-end}
-.meetgrid.hasvid .speech.chair .who{justify-content:center}
-.meetgrid.hasvid .speech.chair .tx{margin:0 1.5em}
+.meetgrid .speech.side-r .who,.meetgrid .speech.side-x .who{justify-content:flex-end}
+.meetgrid .speech.side-r .who .avatar,.meetgrid .speech.side-x .who .avatar{order:9}
+.meetgrid .speech.side-l .tx{margin-right:3em}
+.meetgrid .speech.side-r .tx,.meetgrid .speech.side-x .tx{margin-left:3em}
+.meetgrid .speech.side-r .acts,.meetgrid .speech.side-x .acts{justify-content:flex-end}
+.meetgrid .speech.chair .who{justify-content:center}
+.meetgrid .speech.chair .tx{margin:0 1.5em}
 @media (max-width:860px){
   .speech.side-r .who,.speech.side-x .who{text-align:right}
   .meetgrid:not(.hasvid) .speech.side-r .who .avatar,.meetgrid:not(.hasvid) .speech.side-x .who .avatar{margin-left:auto}
@@ -358,8 +360,8 @@ body[data-tx="s"]{--tx:.9375rem} body[data-tx="m"]{--tx:1rem} body[data-tx="l"]{
   .speech.side-r,.speech.side-x{grid-template-columns:auto minmax(0,1fr)!important;grid-template-areas:"acts who" "tx tx"}
   .speech.side-r.cont,.speech.side-x.cont{grid-template-areas:"tx tx" "acts ."}
   .speech.side-r .who,.speech.side-x .who{justify-self:end}
-  .meetgrid.hasvid .speech.side-l .tx{margin-right:1.5em}
-  .meetgrid.hasvid .speech.side-r .tx,.meetgrid.hasvid .speech.side-x .tx{margin-left:1.5em}
+  .meetgrid .speech.side-l .tx{margin-right:1.5em}
+  .meetgrid .speech.side-r .tx,.meetgrid .speech.side-x .tx{margin-left:1.5em}
 }
 details.readout{margin:4px 0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg2,transparent)}
 details.readout>summary{cursor:pointer;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;color:var(--muted);font-size:calc(var(--tx)*.9375)}
