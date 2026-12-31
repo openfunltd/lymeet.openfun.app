@@ -92,6 +92,59 @@ class MeetHelper
         return $meets;
     }
 
+    /** 某一屆有會議的會期（LYAPI meets 依會期 agg），由小到大；一天查一次存在暫存目錄 */
+    public static function termSessions($term)
+    {
+        $file = sys_get_temp_dir() . "/lymeet-term-sessions-{$term}.json";
+        if (file_exists($file) and filemtime($file) > time() - 86400) {
+            return json_decode(file_get_contents($file), true) ?: [];
+        }
+        $res = LYAPI::apiQuery('/meets?' . LYAPI::qs(['屆' => $term, 'limit' => 0, 'agg' => '會期']), "第 {$term} 屆的會期");
+        $sessions = [];
+        foreach ($res->aggs[0]->buckets ?? [] as $b) {
+            if (intval($b->會期 ?? 0) > 0) {
+                $sessions[] = intval($b->會期);
+            }
+        }
+        sort($sessions);
+        if ($sessions) {
+            file_put_contents($file, json_encode($sessions));
+        }
+        return $sessions;
+    }
+
+    /**
+     * 一個會期的所有會議（/meets?term=N&session=M）。一個會期最多四百多場，一次查完；
+     * 沒有 資料狀態 的會議（第 7 屆以前）一樣退回老方法，影片、公報發言用屆、會期查（agg_size 500），段落用會議代碼查。
+     */
+    public static function listSession($term, $session)
+    {
+        $filter = ['屆' => $term, '會期' => $session];
+        $res = LYAPI::apiQuery('/meets?' . LYAPI::qs($filter + ['limit' => 1000, 'sort' => '日期<', 'output_fields' => self::LIST_FIELDS]),
+            "第 {$term} 屆第 {$session} 會期的會議");
+        $meets = $need = [];
+        foreach ($res->meets ?? [] as $m) {
+            $o = self::decorate($m);
+            $meets[] = $o;
+            if (!$o->signals) {
+                $need[] = $o;
+            }
+        }
+        if ($need) {
+            $fulls = self::fullVideosByMeet(null, null, $filter);
+            $with_speeches = self::meetsWithSpeeches(null, null, $filter + ['agg_size' => 500]);
+            foreach ($need as $o) {
+                $o->fulls = $fulls[$o->id] ?? [];
+                [$o->status, $o->status_label, $o->is_live] = self::status($o, $o->fulls);
+                if ($o->status !== 'gazette' and isset($with_speeches[$o->id])) {
+                    [$o->status, $o->status_label] = ['gazette', self::STATUS_LABEL['gazette']];
+                }
+            }
+            self::attachSectionsByIds($need);
+        }
+        return $meets;
+    }
+
     /**
      * 補上「在做什麼」（審預算：James 的預算審查名單＝meet_section 的切分器）、院會表決次數、有沒有段落目錄。
      * 用日期區間的 agg 一次查完；超過 100 個 bucket 時把區間對半再查。
@@ -228,9 +281,10 @@ class MeetHelper
     }
 
     /** 某段日期已有公報發言索引的會議代碼（agg 最多 100 個 bucket） */
-    public static function meetsWithSpeeches($from, $to)
+    public static function meetsWithSpeeches($from, $to, array $filter = null)
     {
-        $qs = LYAPI::qs(['日期:' => "{$from},{$to}", 'limit' => 0, 'agg' => '會議代碼']);
+        // $filter（例：['屆' => 6, '會期' => 3, 'agg_size' => 500]）取代日期區間，一個會期的會議一次查完
+        $qs = LYAPI::qs(($filter ?? ['日期:' => "{$from},{$to}"]) + ['limit' => 0, 'agg' => '會議代碼']);
         $res = LYAPI::speeches($qs, "{$from}～{$to} 已有公報發言的會議");
         $ids = [];
         foreach ($res->aggs[0]->buckets ?? [] as $b) {
@@ -242,10 +296,9 @@ class MeetHelper
     }
 
     /** 某段日期所有 Full 影片，依會議代碼分組 */
-    public static function fullVideosByMeet($from, $to)
+    public static function fullVideosByMeet($from, $to, array $filter = null)
     {
-        $qs = LYAPI::qs([
-            '日期:' => "{$from},{$to}",
+        $qs = LYAPI::qs(($filter ?? ['日期:' => "{$from},{$to}"]) + [
             '影片種類' => 'Full',
             'limit' => 1000,
             'output_fields' => ['IVOD_ID', 'IVOD_URL', '會議資料', '支援功能', '日期', '開始時間', '結束時間', '影片長度', 'video_url'],

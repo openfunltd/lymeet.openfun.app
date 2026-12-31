@@ -12,6 +12,29 @@ class MeetController extends MiniEngine_Controller
     {
         $today = SiteHelper::today();
         $before = preg_match('#^\d{4}-\d{2}-\d{2}$#', $_GET['before'] ?? '') ? $_GET['before'] : null;
+        $term = intval($_GET['term'] ?? 0);
+        $this->view->term = in_array($term, LegislatorHelper::TERMS) ? $term : null;
+        $this->view->session = null;
+        if ($this->view->term) {
+            // 依屆、會期列會議：沒指定會期（或會期不存在）就用這一屆最後一個會期
+            $sessions = MeetHelper::termSessions($term);
+            $session = intval($_GET['session'] ?? 0);
+            if (!in_array($session, $sessions)) {
+                $session = $sessions ? end($sessions) : 1;
+            }
+            $meets = MeetHelper::listSession($term, $session);
+            $dates = array_merge([], ...array_map(fn($m) => $m->dates, $meets));
+            $days = $dates ? MeetHelper::groupByDay($meets, min($dates), max($dates)) : [];
+            krsort($days);
+            $this->view->sessions = $sessions;
+            $this->view->session = $session;
+            $this->view->session_days = $days;
+            $this->view->all_meets = $meets;
+            $this->view->older_only = false;
+            $this->view->nav = 'meets';
+            $this->view->title = "第 {$term} 屆第 {$session} 會期的會議";
+            return;
+        }
         if ($before) {
             // 更早的會議：翻頁，一次 30 天
             $to = $before;
